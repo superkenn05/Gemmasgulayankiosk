@@ -1,0 +1,6 @@
+{
+  "name": "Sariwa Gulayan",
+  "description": "User-friendly gulayan kiosk POS na may downloadable picture receipt.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
