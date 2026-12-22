@@ -1,0 +1,361 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Trusted admin allowlist document granting permission to manage the shared store product catalog.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the admin."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["uid", "createdAt"]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Store header details and receipt numbering sequence owned by a single signed-in store owner.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the store owner."
+        },
+        "storeName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name shown on kiosk and picture receipts."
+        },
+        "storeAddress": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160,
+          "description": "Market stall location and opening hours."
+        },
+        "storeContact": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80,
+          "description": "Phone or e-wallet contact number."
+        },
+        "nextReceiptSeq": {
+          "type": "number",
+          "description": "Next sequential receipt number (>= 1)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when settings were first synced."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "storeName",
+        "storeAddress",
+        "storeContact",
+        "nextReceiptSeq",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SharedCatalogItem": {
+      "title": "SharedCatalogItem",
+      "description": "Single source of truth product and pricing document shared across all users and devices.",
+      "type": "object",
+      "properties": {
+        "catalogScope": {
+          "type": "string",
+          "enum": ["shared"],
+          "description": "Fixed scope marker used to enforce list queries on the shared catalog."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the admin who last created or updated this product."
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Stable item identifier matching the document ID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Product name."
+        },
+        "englishName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 140,
+          "description": "Short item description or English name."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Vegetable", "Fruit", "Egg", "Oil", "Groceries", "Rice"],
+          "description": "Store category."
+        },
+        "defaultUnit": {
+          "type": "string",
+          "enum": [
+            "kg",
+            "bandil",
+            "tali",
+            "piece",
+            "box",
+            "tray",
+            "half_tray",
+            "bottle",
+            "gallon",
+            "half_gallon",
+            "container",
+            "pack",
+            "sack"
+          ],
+          "description": "Default selling unit shown first on the card."
+        },
+        "pricePerKg": { "type": "number" },
+        "pricePerBandil": { "type": "number" },
+        "pricePerTali": { "type": "number" },
+        "pricePerPiece": { "type": "number" },
+        "pricePerBox": { "type": "number" },
+        "pricePerTray": { "type": "number" },
+        "pricePerHalfTray": { "type": "number" },
+        "pricePerBottle": { "type": "number" },
+        "pricePerGallon": { "type": "number" },
+        "pricePerHalfGallon": { "type": "number" },
+        "pricePerContainer": { "type": "number" },
+        "pricePerPack": { "type": "number" },
+        "pricePerSack": { "type": "number" },
+        "wholesalePricePerKg": { "type": "number" },
+        "wholesalePricePerBandil": { "type": "number" },
+        "wholesalePricePerTali": { "type": "number" },
+        "wholesalePricePerPiece": { "type": "number" },
+        "wholesalePricePerBox": { "type": "number" },
+        "wholesalePricePerTray": { "type": "number" },
+        "wholesalePricePerHalfTray": { "type": "number" },
+        "wholesalePricePerBottle": { "type": "number" },
+        "wholesalePricePerGallon": { "type": "number" },
+        "wholesalePricePerHalfGallon": { "type": "number" },
+        "wholesalePricePerContainer": { "type": "number" },
+        "wholesalePricePerPack": { "type": "number" },
+        "wholesalePricePerSack": { "type": "number" },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Static product image path (never base64)."
+        },
+        "artworkId": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Fallback inline SVG illustration key."
+        },
+        "inStock": {
+          "type": "boolean",
+          "description": "Whether the item is currently available."
+        },
+        "origin": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100,
+          "description": "Farm or supplier origin label."
+        },
+        "popular": {
+          "type": "boolean",
+          "description": "Optional featured flag."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "catalogScope",
+        "updatedBy",
+        "id",
+        "name",
+        "englishName",
+        "category",
+        "defaultUnit",
+        "inStock",
+        "origin",
+        "popular",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CatalogItem": {
+      "title": "CatalogItem",
+      "description": "Legacy owner-scoped produce or grocery product retained for backward compatibility.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "englishName": { "type": "string", "minLength": 0, "maxLength": 140 },
+        "category": { "type": "string", "enum": ["Vegetable", "Fruit", "Egg", "Oil", "Groceries", "Rice"] },
+        "defaultUnit": {
+          "type": "string",
+          "enum": [
+            "kg",
+            "bandil",
+            "tali",
+            "piece",
+            "box",
+            "tray",
+            "half_tray",
+            "bottle",
+            "gallon",
+            "half_gallon",
+            "container",
+            "pack",
+            "sack"
+          ]
+        },
+        "inStock": { "type": "boolean" },
+        "origin": { "type": "string", "minLength": 0, "maxLength": 100 },
+        "popular": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "id",
+        "name",
+        "englishName",
+        "category",
+        "defaultUnit",
+        "inStock",
+        "origin",
+        "popular",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ReceiptRecord": {
+      "title": "ReceiptRecord",
+      "description": "Completed kiosk receipt with optional customer balance/utang tracking and payment logs.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "receiptNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAtIso": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "customerType": { "type": "string", "enum": ["retail", "wholesale"] },
+        "paymentMethod": { "type": "string", "enum": ["Cash", "GCash", "Maya"] },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "discountAmount": { "type": "number" },
+        "previousBalance": { "type": "number" },
+        "total": { "type": "number" },
+        "cashTendered": { "type": "number" },
+        "changeAmount": { "type": "number" },
+        "amountPaid": { "type": "number" },
+        "balanceDue": { "type": "number" },
+        "paymentStatus": { "type": "string", "enum": ["Paid", "Partial", "Unpaid"] },
+        "carriedOverToReceipt": { "type": "string", "maxLength": 64 },
+        "carriedFromReceipts": { "type": "array" },
+        "balancePayments": { "type": "array" },
+        "storeName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "storeAddress": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "storeContact": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "receiptNumber",
+        "createdAtIso",
+        "customerName",
+        "customerType",
+        "paymentMethod",
+        "items",
+        "subtotal",
+        "discountAmount",
+        "previousBalance",
+        "total",
+        "cashTendered",
+        "changeAmount",
+        "amountPaid",
+        "balanceDue",
+        "paymentStatus",
+        "carriedFromReceipts",
+        "balancePayments",
+        "storeName",
+        "storeAddress",
+        "storeContact",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Trusted admin role documents (read-only from client SDK, managed via console)."
+    },
+    "/catalog/{itemId}": {
+      "schema": { "$ref": "#/entities/SharedCatalogItem" },
+      "description": "Shared master product catalog and prices readable by all users so pricing stays uniform across devices; writable only by verified admins."
+    },
+    "/users/{userId}/store/{settingId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Owner-private store settings and receipt sequence (single doc ID: settings)."
+    },
+    "/users/{userId}/catalog/{itemId}": {
+      "schema": { "$ref": "#/entities/CatalogItem" },
+      "description": "Legacy owner-private catalog collection retained for safe migration."
+    },
+    "/users/{userId}/receipts/{receiptId}": {
+      "schema": { "$ref": "#/entities/ReceiptRecord" },
+      "description": "Owner-private receipt history with unpaid balance tracking and payment records."
+    }
+  }
+}

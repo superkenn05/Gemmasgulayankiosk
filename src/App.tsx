@@ -1,5 +1,7 @@
-import {useEffect, useMemo, useState} from 'react';
+import {useEffect, useMemo, useRef, useState} from 'react';
 import {
+  Cloud,
+  CloudOff,
   Minus,
   Plus,
   ReceiptText,
@@ -9,6 +11,8 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import {User, onAuthStateChanged} from 'firebase/auth';
+import {limit, onSnapshot, query, where} from 'firebase/firestore';
 import {DEFAULT_STORE_SETTINGS, INITIAL_PRODUCE_CATALOG} from './data/produceCatalog';
 import {
   CartItem,
@@ -40,6 +44,38 @@ import {ReceiptPictureModal} from './components/ReceiptPictureModal';
 import {ReceiptHistoryView} from './components/ReceiptHistoryView';
 import {InventoryManagerView} from './components/InventoryManagerView';
 import {ConfirmDialog} from './components/ConfirmDialog';
+import {PWAInstallButton} from './components/PWAInstallButton';
+import {OfflineIndicator} from './components/OfflineIndicator';
+import {CloudSyncState} from './components/CloudSyncCard';
+import {CustomerTypeSelectorView} from './components/CustomerTypeSelectorView';
+import {BackupDataPayload} from './utils/backup';
+import {
+  OperationType,
+  auth,
+  handleFirestoreError,
+  signInWithGoogle,
+  signOutUser,
+} from './lib/firebase';
+import {
+  bootstrapCloudWorkspace,
+  checkIsCatalogAdmin,
+  extractCatalogItem,
+  extractReceipt,
+  extractStoreSettings,
+  sharedCatalogCollectionRef,
+  syncAttachRecentBalance,
+  syncCheckoutToCloud,
+  syncClearReceipts,
+  syncCreateSharedCatalogItem,
+  syncDeleteSharedCatalogItem,
+  syncPublishSharedCatalog,
+  syncRecordBalancePayment,
+  syncReplaceWorkspaceFromBackup,
+  syncSaveStoreSettings,
+  syncUpdateSharedCatalogItem,
+  userReceiptsCollectionRef,
+  userSettingsDocRef,
+} from './lib/cloudSync';
 
 type AppTab = 'kiosk' | 'resibo' | 'pamamahala';
 
@@ -57,6 +93,7 @@ const CATEGORIES: ProduceCategory[] = [
   'Egg',
   'Oil',
   'Groceries',
+  'Rice',
 ];
 
 const LEGACY_VEGETABLE_CATEGORIES = new Set([
@@ -73,6 +110,7 @@ const VALID_ITEM_CATEGORIES = new Set<Exclude<ProduceCategory, 'Lahat'>>([
   'Egg',
   'Oil',
   'Groceries',
+  'Rice',
 ]);
 
 function loadFromStorage<T>(key: string, fallback: T): T {
@@ -92,8 +130,10 @@ type LegacyProduceItem = Partial<ProduceItem> & {
   unit?: string;
 };
 
-function loadNormalizedCatalog(): ProduceItem[] {
-  const stored = loadFromStorage<LegacyProduceItem[]>(STORAGE_KEYS.catalog, INITIAL_PRODUCE_CATALOG);
+function normalizeCatalogItems(
+  stored: LegacyProduceItem[],
+  applyOneTimeSeed: boolean
+): ProduceItem[] {
   const normalized = stored.map((raw) => {
     const template = INITIAL_PRODUCE_CATALOG.find((t) => t.id === raw.id);
     const rawCat = raw.category as string;
@@ -158,6 +198,10 @@ function loadNormalizedCatalog(): ProduceItem[] {
           'pricePerContainer' in raw
             ? (raw.pricePerContainer ?? null)
             : (template?.pricePerContainer ?? null),
+        pricePerPack:
+          'pricePerPack' in raw ? (raw.pricePerPack ?? null) : (template?.pricePerPack ?? null),
+        pricePerSack:
+          'pricePerSack' in raw ? (raw.pricePerSack ?? null) : (template?.pricePerSack ?? null),
         wholesalePricePerKg: hasWholesaleFields
           ? (raw.wholesalePricePerKg ?? null)
           : (template?.wholesalePricePerKg ?? null),
@@ -197,6 +241,14 @@ function loadNormalizedCatalog(): ProduceItem[] {
           'wholesalePricePerContainer' in raw
             ? (raw.wholesalePricePerContainer ?? null)
             : (template?.wholesalePricePerContainer ?? null),
+        wholesalePricePerPack:
+          'wholesalePricePerPack' in raw
+            ? (raw.wholesalePricePerPack ?? null)
+            : (template?.wholesalePricePerPack ?? null),
+        wholesalePricePerSack:
+          'wholesalePricePerSack' in raw
+            ? (raw.wholesalePricePerSack ?? null)
+            : (template?.wholesalePricePerSack ?? null),
         defaultUnit: raw.defaultUnit ?? template?.defaultUnit ?? 'kg',
         imageUrl: raw.imageUrl || template?.imageUrl,
         inStock: raw.inStock ?? true,
@@ -223,6 +275,8 @@ function loadNormalizedCatalog(): ProduceItem[] {
         pricePerGallon: template?.pricePerGallon ?? null,
         pricePerHalfGallon: template?.pricePerHalfGallon ?? null,
         pricePerContainer: template?.pricePerContainer ?? null,
+        pricePerPack: template?.pricePerPack ?? null,
+        pricePerSack: template?.pricePerSack ?? null,
         wholesalePricePerKg: template?.wholesalePricePerKg ?? null,
         wholesalePricePerBandil: template?.wholesalePricePerBandil ?? null,
         wholesalePricePerTali: template?.wholesalePricePerTali ?? null,
@@ -234,6 +288,8 @@ function loadNormalizedCatalog(): ProduceItem[] {
         wholesalePricePerGallon: template?.wholesalePricePerGallon ?? null,
         wholesalePricePerHalfGallon: template?.wholesalePricePerHalfGallon ?? null,
         wholesalePricePerContainer: template?.wholesalePricePerContainer ?? null,
+        wholesalePricePerPack: template?.wholesalePricePerPack ?? null,
+        wholesalePricePerSack: template?.wholesalePricePerSack ?? null,
         defaultUnit: wasKg ? 'kg' : 'bandil',
         inStock: raw.inStock ?? true,
         englishName: raw.englishName ?? '',
@@ -251,25 +307,31 @@ function loadNormalizedCatalog(): ProduceItem[] {
   });
 
   // One-time seed of newly added Fruit, Egg, Oil, and Groceries items for returning browsers
-  try {
-    const alreadySeeded = localStorage.getItem(STORAGE_KEYS.seededCategoriesV2) === 'true';
-    if (!alreadySeeded) {
-      const existingIds = new Set(normalized.map((item) => item.id));
-      const missingNewItems = INITIAL_PRODUCE_CATALOG.filter((item) => !existingIds.has(item.id));
-      localStorage.setItem(STORAGE_KEYS.seededCategoriesV2, 'true');
-      if (missingNewItems.length > 0) {
-        return [...normalized, ...missingNewItems];
+  if (applyOneTimeSeed) {
+    try {
+      const alreadySeeded = localStorage.getItem(STORAGE_KEYS.seededCategoriesV2) === 'true';
+      if (!alreadySeeded) {
+        const existingIds = new Set(normalized.map((item) => item.id));
+        const missingNewItems = INITIAL_PRODUCE_CATALOG.filter((item) => !existingIds.has(item.id));
+        localStorage.setItem(STORAGE_KEYS.seededCategoriesV2, 'true');
+        if (missingNewItems.length > 0) {
+          return [...normalized, ...missingNewItems];
+        }
       }
+    } catch {
+      // Ignore storage access errors
     }
-  } catch {
-    // Ignore storage access errors
   }
 
   return normalized;
 }
 
-function loadNormalizedReceipts(): ReceiptData[] {
-  const stored = loadFromStorage<ReceiptData[]>(STORAGE_KEYS.receipts, []);
+function loadNormalizedCatalog(): ProduceItem[] {
+  const stored = loadFromStorage<LegacyProduceItem[]>(STORAGE_KEYS.catalog, INITIAL_PRODUCE_CATALOG);
+  return normalizeCatalogItems(stored, true);
+}
+
+function normalizeReceiptsList(stored: ReceiptData[]): ReceiptData[] {
   return stored.map((r) => {
     const balanceDue = r.balanceDue ?? 0;
     const amountPaid = r.amountPaid ?? r.total;
@@ -286,6 +348,11 @@ function loadNormalizedReceipts(): ReceiptData[] {
   });
 }
 
+function loadNormalizedReceipts(): ReceiptData[] {
+  const stored = loadFromStorage<ReceiptData[]>(STORAGE_KEYS.receipts, []);
+  return normalizeReceiptsList(stored);
+}
+
 export default function App() {
   const [activeTab, setActiveTab] = useState<AppTab>('kiosk');
   const [catalog, setCatalog] = useState<ProduceItem[]>(loadNormalizedCatalog);
@@ -298,6 +365,7 @@ export default function App() {
   const [selectedCategory, setSelectedCategory] = useState<ProduceCategory>('Lahat');
   const [searchQuery, setSearchQuery] = useState('');
   const [customerType, setCustomerType] = useState<CustomerType>('retail');
+  const [hasSelectedTier, setHasSelectedTier] = useState(false);
   const [selectedUnits, setSelectedUnits] = useState<Record<string, PricingUnit>>({});
   const [cart, setCart] = useState<CartItem[]>([]);
   const [customerName, setCustomerName] = useState('');
@@ -323,7 +391,252 @@ export default function App() {
   const [confirmClearCartOpen, setConfirmClearCartOpen] = useState(false);
   const [confirmCheckoutOpen, setConfirmCheckoutOpen] = useState(false);
 
-  // Sync persistence
+  // Firebase Auth & Cloud Sync State
+  const [cloudUser, setCloudUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [linkedUid, setLinkedUid] = useState<string | null>(null);
+  const [isCatalogAdmin, setIsCatalogAdmin] = useState(false);
+  const [syncState, setSyncState] = useState<CloudSyncState>('signed_out');
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const [cloudError, setCloudError] = useState('');
+  const [isSigningIn, setIsSigningIn] = useState(false);
+  const [isOnline, setIsOnline] = useState(
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
+
+  // Refs holding latest local state for safe one-time bootstrap without listener loops
+  const catalogRef = useRef(catalog);
+  const receiptsRef = useRef(receiptHistory);
+  const settingsRef = useRef(storeSettings);
+  const linkedUidRef = useRef<string | null>(linkedUid);
+  useEffect(() => {
+    catalogRef.current = catalog;
+  }, [catalog]);
+  useEffect(() => {
+    receiptsRef.current = receiptHistory;
+  }, [receiptHistory]);
+  useEffect(() => {
+    settingsRef.current = storeSettings;
+  }, [storeSettings]);
+  useEffect(() => {
+    linkedUidRef.current = linkedUid;
+  }, [linkedUid]);
+
+  // Track browser connectivity for accurate offline/pending cloud sync badge
+  useEffect(() => {
+    const goOnline = () => setIsOnline(true);
+    const goOffline = () => {
+      setIsOnline(false);
+      setSyncState((prev) => (prev === 'synced' || prev === 'connecting' ? 'pending_offline' : prev));
+    };
+    window.addEventListener('online', goOnline);
+    window.addEventListener('offline', goOffline);
+    return () => {
+      window.removeEventListener('online', goOnline);
+      window.removeEventListener('offline', goOffline);
+    };
+  }, []);
+
+  // Auth readiness gate
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setCloudUser(user);
+      setAuthReady(true);
+      if (!user) {
+        setLinkedUid(null);
+        setIsCatalogAdmin(false);
+        setSyncState('signed_out');
+        setCloudError('');
+      }
+    });
+    return unsubscribe;
+  }, []);
+
+  // Global real-time listener for shared master /catalog (works signed-in, signed-out, and offline from IndexedDB cache)
+  useEffect(() => {
+    const unsubSharedCatalog = onSnapshot(
+      query(sharedCatalogCollectionRef(), where('catalogScope', '==', 'shared'), limit(500)),
+      (snap) => {
+        if (!snap.empty) {
+          const nextItems = snap.docs.map((d) =>
+            extractCatalogItem(d.data() as Record<string, unknown>)
+          );
+          setCatalog(normalizeCatalogItems(nextItems, false));
+          try {
+            localStorage.setItem(STORAGE_KEYS.seededCategoriesV2, 'true');
+          } catch {
+            // Ignore storage access errors
+          }
+        }
+        if (linkedUidRef.current) {
+          if (snap.metadata.hasPendingWrites || !navigator.onLine) {
+            setSyncState('pending_offline');
+          } else {
+            setSyncState('synced');
+            setLastSyncedAt(new Date().toISOString());
+          }
+        }
+      },
+      (error) => {
+        const code = (error as {code?: string})?.code;
+        if (code === 'unavailable' || !navigator.onLine) {
+          if (linkedUidRef.current) {
+            setSyncState('pending_offline');
+          }
+          return;
+        }
+        if (linkedUidRef.current) {
+          setSyncState('error');
+          setCloudError('Catalog sync paused.');
+        }
+        console.error('Shared catalog listener error:', error);
+      }
+    );
+
+    return unsubSharedCatalog;
+  }, []);
+
+  const runCloudTask = (task: Promise<void>) => {
+    if (!isOnline) {
+      setSyncState('pending_offline');
+    }
+    task
+      .then(() => {
+        setLastSyncedAt(new Date().toISOString());
+        setCloudError('');
+        setSyncState(navigator.onLine ? 'synced' : 'pending_offline');
+      })
+      .catch((err) => {
+        const msg = err instanceof Error ? err.message : 'Unable to sync right now.';
+        setCloudError(msg.includes('Quota') ? 'Daily cloud quota reached.' : 'Sync issue — Tap Sync Now.');
+        setSyncState(navigator.onLine ? 'error' : 'pending_offline');
+      });
+  };
+
+  const linkAndBootstrapCloud = async (uid: string) => {
+    setSyncState('connecting');
+    setCloudError('');
+    try {
+      const activeUser = auth.currentUser?.uid === uid ? auth.currentUser : cloudUser;
+      const adminFlag = await checkIsCatalogAdmin(activeUser);
+      setIsCatalogAdmin(adminFlag);
+      const result = await bootstrapCloudWorkspace(
+        uid,
+        adminFlag,
+        catalogRef.current,
+        receiptsRef.current,
+        settingsRef.current
+      );
+      if (result.catalog.length > 0) {
+        setCatalog(normalizeCatalogItems(result.catalog, false));
+      }
+      setReceiptHistory(normalizeReceiptsList(result.receipts));
+      setStoreSettings(result.storeSettings);
+      try {
+        localStorage.setItem(STORAGE_KEYS.seededCategoriesV2, 'true');
+      } catch {
+        // Ignore storage access errors
+      }
+      setLinkedUid(uid);
+      setLastSyncedAt(new Date().toISOString());
+      setSyncState(navigator.onLine ? 'synced' : 'pending_offline');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to connect to cloud.';
+      setCloudError(msg.includes('Quota') ? 'Daily cloud quota reached.' : 'Could not sync yet — Tap Sync Now.');
+      setSyncState(navigator.onLine ? 'error' : 'pending_offline');
+    }
+  };
+
+  // Bootstrap once per signed-in user session
+  const cloudUid = cloudUser?.uid ?? null;
+  useEffect(() => {
+    if (!authReady || !cloudUid || linkedUid === cloudUid) return;
+    void linkAndBootstrapCloud(cloudUid);
+  }, [authReady, cloudUid, linkedUid]);
+
+  // Real-time listeners for private user settings & receipts (shared /catalog is subscribed globally above)
+  useEffect(() => {
+    if (!authReady || !cloudUid || linkedUid !== cloudUid) return;
+
+    const settingsPath = `users/${cloudUid}/store/settings`;
+    const receiptsPath = `users/${cloudUid}/receipts`;
+
+    const unsubSettings = onSnapshot(
+      userSettingsDocRef(cloudUid),
+      (snap) => {
+        if (!snap.exists()) return;
+        setStoreSettings(extractStoreSettings(snap.data() as Record<string, unknown>));
+        if (snap.metadata.hasPendingWrites || !navigator.onLine) {
+          setSyncState('pending_offline');
+        } else {
+          setSyncState('synced');
+          setLastSyncedAt(new Date().toISOString());
+        }
+      },
+      (error) => {
+        setSyncState('error');
+        setCloudError('Settings sync paused.');
+        handleFirestoreError(error, OperationType.GET, settingsPath);
+      }
+    );
+
+    const unsubReceipts = onSnapshot(
+      query(userReceiptsCollectionRef(cloudUid), where('ownerId', '==', cloudUid), limit(500)),
+      (snap) => {
+        const nextReceipts = snap.docs
+          .map((d) => extractReceipt(d.data() as Record<string, unknown>))
+          .sort((a, b) => b.createdAtIso.localeCompare(a.createdAtIso));
+        setReceiptHistory(normalizeReceiptsList(nextReceipts));
+        if (snap.metadata.hasPendingWrites || !navigator.onLine) {
+          setSyncState('pending_offline');
+        } else {
+          setSyncState('synced');
+          setLastSyncedAt(new Date().toISOString());
+        }
+      },
+      (error) => {
+        setSyncState('error');
+        setCloudError('Receipts sync paused.');
+        handleFirestoreError(error, OperationType.LIST, receiptsPath);
+      }
+    );
+
+    return () => {
+      unsubSettings();
+      unsubReceipts();
+    };
+  }, [authReady, cloudUid, linkedUid]);
+
+  const handleGoogleSignIn = async () => {
+    setIsSigningIn(true);
+    setCloudError('');
+    try {
+      await signInWithGoogle();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Sign-in cancelled.';
+      if (!msg.includes('popup-closed-by-user')) {
+        setCloudError('Google sign-in failed. Please try again.');
+        setSyncState('error');
+      }
+    } finally {
+      setIsSigningIn(false);
+    }
+  };
+
+  const handleGoogleSignOut = async () => {
+    try {
+      await signOutUser();
+    } catch {
+      setCloudError('Could not sign out.');
+    }
+  };
+
+  const handleSyncNow = () => {
+    if (!cloudUid) return;
+    void linkAndBootstrapCloud(cloudUid);
+  };
+
+  // Sync persistence (always saved locally first so offline works 100%)
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEYS.catalog, JSON.stringify(catalog));
@@ -347,6 +660,16 @@ export default function App() {
       // Ignore storage quota errors
     }
   }, [storeSettings]);
+
+  const retailItemCount = useMemo(
+    () => catalog.filter((item) => getAvailableUnits(item, 'retail').length > 0).length,
+    [catalog]
+  );
+
+  const wholesaleItemCount = useMemo(
+    () => catalog.filter((item) => getAvailableUnits(item, 'wholesale').length > 0).length,
+    [catalog]
+  );
 
   const filteredProduce = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -578,6 +901,7 @@ export default function App() {
     setCart([]);
     setCustomerName('');
     setCustomerType('retail');
+    setHasSelectedTier(false);
     setDiscountRate(0);
     setCashTenderedStr('');
     setPartialPaidStr('0');
@@ -586,6 +910,13 @@ export default function App() {
     setIncludeExistingBalance(false);
     setShowManualPrevBalance(false);
     setManualPrevBalanceStr('');
+  };
+
+  const handleSelectInitialTier = (tier: CustomerType) => {
+    handleSwitchCustomerType(tier);
+    setHasSelectedTier(true);
+    setSelectedCategory('Lahat');
+    setSearchQuery('');
   };
 
   const handleCheckout = () => {
@@ -632,6 +963,11 @@ export default function App() {
       storeContact: storeSettings.storeContact,
     };
 
+    const nextSettings: StoreSettings = {
+      ...storeSettings,
+      nextReceiptSeq: storeSettings.nextReceiptSeq + 1,
+    };
+
     setReceiptHistory((prev) => [
       newReceipt,
       ...prev.map((r) =>
@@ -645,23 +981,30 @@ export default function App() {
           : r
       ),
     ]);
-    setStoreSettings((prev) => ({...prev, nextReceiptSeq: prev.nextReceiptSeq + 1}));
+    setStoreSettings(nextSettings);
     setIsCompletedCheckout(true);
     setActiveReceipt(newReceipt);
     setMobileCartOpen(false);
+
+    if (cloudUid && linkedUid === cloudUid) {
+      runCloudTask(
+        syncCheckoutToCloud(cloudUid, newReceipt, Array.from(carriedIds), nextSettings)
+      );
+    }
   };
 
   const handlePayBalance = (receiptNumber: string, amount: number, method: PaymentMethod) => {
     const cleanAmount = Math.round(amount * 100) / 100;
     if (cleanAmount <= 0) return;
 
+    let syncedTarget: ReceiptData | null = null;
     const updateReceipt = (r: ReceiptData): ReceiptData => {
       if (r.receiptNumber !== receiptNumber) return r;
       const currentBal = r.balanceDue ?? 0;
       const applied = Math.min(currentBal, cleanAmount);
       const nextBal = Math.max(0, Math.round((currentBal - applied) * 100) / 100);
       const nextPaid = Math.round(((r.amountPaid ?? r.total) + applied) * 100) / 100;
-      return {
+      const next: ReceiptData = {
         ...r,
         amountPaid: nextPaid,
         balanceDue: nextBal,
@@ -671,10 +1014,16 @@ export default function App() {
           {dateIso: new Date().toISOString(), amount: applied, method},
         ],
       };
+      syncedTarget = next;
+      return next;
     };
 
     setReceiptHistory((prev) => prev.map(updateReceipt));
     setActiveReceipt((prev) => (prev ? updateReceipt(prev) : null));
+
+    if (cloudUid && linkedUid === cloudUid && syncedTarget) {
+      runCloudTask(syncRecordBalancePayment(cloudUid, syncedTarget));
+    }
   };
 
   const handleAttachRecentBalance = (targetReceiptNumber: string) => {
@@ -721,6 +1070,10 @@ export default function App() {
     setActiveReceipt((prev) =>
       prev && prev.receiptNumber === targetReceiptNumber ? updatedTarget : prev
     );
+
+    if (cloudUid && linkedUid === cloudUid) {
+      runCloudTask(syncAttachRecentBalance(cloudUid, updatedTarget, carriedNumbers));
+    }
   };
 
   const handleFinishNewOrder = () => {
@@ -1285,8 +1638,8 @@ export default function App() {
             })}
           </nav>
 
-          {/* Zone 3: 1 Primary Action */}
-          <div className="flex items-center shrink-0">
+          {/* Mobile Basket Trigger */}
+          <div className="flex items-center shrink-0 lg:hidden">
             <button
               type="button"
               onClick={() => {
@@ -1296,27 +1649,10 @@ export default function App() {
                   setMobileCartOpen(true);
                 }
               }}
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-[#1F5E3B] px-4 py-2 text-xs font-semibold whitespace-nowrap shrink-0 text-white transition-colors hover:bg-[#17472C] lg:hidden"
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-[#1F5E3B] px-4 py-2 text-xs font-semibold whitespace-nowrap shrink-0 text-white transition-colors hover:bg-[#17472C]"
             >
               <ShoppingBasket className="h-4 w-4" />
               <span>Basket ({cart.length})</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                if (cart.length > 0) {
-                  setConfirmClearCartOpen(true);
-                } else {
-                  setActiveTab('kiosk');
-                  setSelectedCategory('Lahat');
-                  clearCurrentOrder();
-                }
-              }}
-              className="hidden min-h-[40px] items-center gap-2 rounded-xl bg-[#1F5E3B] px-4 py-2 text-xs font-semibold whitespace-nowrap shrink-0 text-white transition-colors hover:bg-[#17472C] lg:inline-flex"
-            >
-              <Plus className="h-4 w-4" />
-              <span>New Order</span>
             </button>
           </div>
         </div>
@@ -1346,7 +1682,16 @@ export default function App() {
       </header>
 
       {/* Main Content */}
-      {activeTab === 'kiosk' && (
+      {activeTab === 'kiosk' && !hasSelectedTier && (
+        <CustomerTypeSelectorView
+          storeAddress={storeSettings.storeAddress}
+          retailItemCount={retailItemCount}
+          wholesaleItemCount={wholesaleItemCount}
+          onSelect={handleSelectInitialTier}
+        />
+      )}
+
+      {activeTab === 'kiosk' && hasSelectedTier && (
         <main className="mx-auto grid max-w-[1440px] grid-cols-1 lg:grid-cols-[1fr_390px] xl:grid-cols-[1fr_410px]">
           {/* Left: Produce Catalog */}
           <div className="px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
@@ -1354,34 +1699,64 @@ export default function App() {
             <div className="mb-6 flex flex-col gap-4 border-b border-[#E2E6DC] pb-6">
               <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                 <div>
-                  <p className="text-xs font-medium text-[#5B685E]">
-                    {storeSettings.storeAddress}
-                  </p>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium text-[#5B685E]">
+                    <span>{storeSettings.storeAddress}</span>
+                    <span aria-hidden="true">·</span>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('pamamahala')}
+                      className={`inline-flex items-center gap-1 font-semibold transition-colors hover:underline ${
+                        syncState === 'synced'
+                          ? 'text-[#1F5E3B]'
+                          : syncState === 'pending_offline'
+                            ? 'text-amber-800'
+                            : 'text-[#5B685E]'
+                      }`}
+                    >
+                      {syncState === 'pending_offline' ? (
+                        <CloudOff className="h-3.5 w-3.5" />
+                      ) : (
+                        <Cloud className="h-3.5 w-3.5" />
+                      )}
+                      <span>
+                        {syncState === 'synced'
+                          ? 'Cloud Synced'
+                          : syncState === 'pending_offline'
+                            ? 'Offline Queue'
+                            : syncState === 'connecting'
+                              ? 'Syncing...'
+                              : 'Cloud Sync'}
+                      </span>
+                    </button>
+                  </div>
                   <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-balance text-[#18221B] sm:text-3xl">
                     Fresh Produce &amp; Groceries
                   </h1>
                 </div>
 
-                {/* Search Input */}
-                <div className="relative w-full sm:w-72">
-                  <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#5B685E]" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search (e.g. Kamatis, White Egg, Palm Oil)..."
-                    className="min-h-[42px] w-full rounded-xl border border-[#DCE2D7] bg-white py-2 pr-9 pl-10 text-sm text-[#18221B] placeholder:text-[#5B685E]/70 focus:border-[#1F5E3B] focus:outline-none"
-                  />
-                  {searchQuery && (
-                    <button
-                      type="button"
-                      onClick={() => setSearchQuery('')}
-                      aria-label="Clear search"
-                      className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-1 text-[#5B685E] hover:text-[#18221B]"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  )}
+                {/* Search Input & Install CTA */}
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <PWAInstallButton variant="toolbar" />
+                  <div className="relative w-full sm:w-72">
+                    <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#5B685E]" />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Search (e.g. Kamatis, White Egg, Palm Oil)..."
+                      className="min-h-[42px] w-full rounded-xl border border-[#DCE2D7] bg-white py-2 pr-9 pl-10 text-sm text-[#18221B] placeholder:text-[#5B685E]/70 focus:border-[#1F5E3B] focus:outline-none"
+                    />
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setSearchQuery('')}
+                        aria-label="Clear search"
+                        className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-1 text-[#5B685E] hover:text-[#18221B]"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -1408,7 +1783,7 @@ export default function App() {
                 </div>
 
                 {/* Retail vs Wholesale Toggle */}
-                <div className="flex items-center gap-2 self-start sm:self-auto">
+                <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
                   <span className="text-xs font-semibold text-[#5B685E] whitespace-nowrap">
                     Customer Type
                   </span>
@@ -1433,6 +1808,13 @@ export default function App() {
                       );
                     })}
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => setHasSelectedTier(false)}
+                    className="text-xs font-semibold text-[#1F5E3B] hover:underline whitespace-nowrap"
+                  >
+                    Switch screen
+                  </button>
                 </div>
               </div>
             </div>
@@ -1608,15 +1990,35 @@ export default function App() {
           }}
           onPayBalance={handlePayBalance}
           onAttachRecentBalance={handleAttachRecentBalance}
-          onClearHistory={() => setReceiptHistory([])}
+          onClearHistory={() => {
+            const current = receiptHistory;
+            setReceiptHistory([]);
+            if (cloudUid && linkedUid === cloudUid && current.length > 0) {
+              runCloudTask(syncClearReceipts(cloudUid, current));
+            }
+          }}
         />
       )}
 
       {activeTab === 'pamamahala' && (
         <InventoryManagerView
           catalog={catalog}
+          receipts={receiptHistory}
           storeSettings={storeSettings}
+          cloudSync={{
+            user: cloudUser,
+            authReady,
+            syncState,
+            lastSyncedAt,
+            errorMessage: cloudError,
+            onSignIn: handleGoogleSignIn,
+            onSignOut: handleGoogleSignOut,
+            onSyncNow: handleSyncNow,
+            isSigningIn,
+            isCatalogAdmin,
+          }}
           onUpdateItem={(id, patch) => {
+            if (!isCatalogAdmin) return;
             const targetItem = catalog.find((item) => item.id === id);
             const updatedItem = targetItem ? {...targetItem, ...patch} : null;
             setCatalog((prev) =>
@@ -1640,14 +2042,90 @@ export default function App() {
                 return [];
               })
             );
+            if (cloudUid && linkedUid === cloudUid && updatedItem) {
+              runCloudTask(syncUpdateSharedCatalogItem(cloudUid, updatedItem));
+            }
           }}
-          onAddItem={(item) => setCatalog((prev) => [item, ...prev])}
+          onAddItem={(item) => {
+            if (!isCatalogAdmin) return;
+            setCatalog((prev) => [item, ...prev]);
+            if (cloudUid && linkedUid === cloudUid) {
+              runCloudTask(syncCreateSharedCatalogItem(cloudUid, item));
+            }
+          }}
           onDeleteItem={(id) => {
+            if (!isCatalogAdmin) return;
             setCatalog((prev) => prev.filter((item) => item.id !== id));
             setCart((prev) => prev.filter((c) => c.produceId !== id));
+            if (cloudUid && linkedUid === cloudUid) {
+              runCloudTask(syncDeleteSharedCatalogItem(id));
+            }
           }}
-          onUpdateStore={(patch) => setStoreSettings((prev) => ({...prev, ...patch}))}
-          onResetCatalog={() => setCatalog(INITIAL_PRODUCE_CATALOG)}
+          onUpdateStore={(patch) => {
+            const nextSettings = {...storeSettings, ...patch};
+            setStoreSettings(nextSettings);
+            if (cloudUid && linkedUid === cloudUid) {
+              runCloudTask(syncSaveStoreSettings(cloudUid, nextSettings));
+            }
+          }}
+          onResetCatalog={() => {
+            if (!isCatalogAdmin) return;
+            const prevCatalog = catalog;
+            setCatalog(INITIAL_PRODUCE_CATALOG);
+            if (cloudUid && linkedUid === cloudUid) {
+              runCloudTask(
+                syncPublishSharedCatalog(cloudUid, INITIAL_PRODUCE_CATALOG, prevCatalog)
+              );
+            }
+          }}
+          onRestoreBackup={(payload: BackupDataPayload) => {
+            try {
+              localStorage.setItem(STORAGE_KEYS.seededCategoriesV2, 'true');
+            } catch {
+              // Ignore storage access errors
+            }
+            const prevCatalog = catalog;
+            const prevReceipts = receiptHistory;
+            const restoredCatalog = isCatalogAdmin
+              ? normalizeCatalogItems(payload.data.catalog, false)
+              : prevCatalog;
+            const restoredReceipts = normalizeReceiptsList(payload.data.receipts);
+            const maxReceiptSeq = restoredReceipts.reduce((max, r) => {
+              const match = r.receiptNumber.match(/(\d+)$/);
+              const num = match ? Number.parseInt(match[1], 10) : 0;
+              return Number.isFinite(num) && num > max ? num : max;
+            }, 0);
+            const restoredSettings: StoreSettings = {
+              ...payload.data.storeSettings,
+              nextReceiptSeq: Math.max(
+                payload.data.storeSettings.nextReceiptSeq,
+                maxReceiptSeq + 1
+              ),
+            };
+            if (isCatalogAdmin) {
+              setCatalog(restoredCatalog);
+            }
+            setReceiptHistory(restoredReceipts);
+            setStoreSettings(restoredSettings);
+            setCart([]);
+            setSelectedUnits({});
+            setActiveReceipt(null);
+            setIsCompletedCheckout(false);
+
+            if (cloudUid && linkedUid === cloudUid) {
+              runCloudTask(
+                syncReplaceWorkspaceFromBackup(
+                  cloudUid,
+                  isCatalogAdmin,
+                  prevCatalog,
+                  prevReceipts,
+                  restoredCatalog,
+                  restoredReceipts,
+                  restoredSettings
+                )
+              );
+            }
+          }}
         />
       )}
 
@@ -1758,6 +2236,8 @@ export default function App() {
           handleCheckout();
         }}
       />
+
+      <OfflineIndicator />
     </div>
   );
 }

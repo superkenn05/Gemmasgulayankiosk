@@ -8,11 +8,12 @@ import {
 
 const CATEGORY_LABELS: Record<ProduceCategory, string> = {
   Lahat: 'All',
-  Vegetable: 'Vegetable',
-  Fruit: 'Fruit',
+  Vegetable: 'Vegetables',
+  Fruit: 'Fruits',
   Egg: 'Egg',
   Oil: 'Oil',
   Groceries: 'Groceries',
+  Rice: 'Rice',
 };
 
 export const ALL_PRICING_UNITS: PricingUnit[] = [
@@ -27,7 +28,62 @@ export const ALL_PRICING_UNITS: PricingUnit[] = [
   'gallon',
   'half_gallon',
   'container',
+  'pack',
+  'sack',
 ];
+
+export const CATEGORY_UNIT_CONFIG: Record<
+  Exclude<ProduceCategory, 'Lahat'>,
+  {
+    retailUnits: PricingUnit[];
+    wholesaleUnits: PricingUnit[];
+    defaultUnit: PricingUnit;
+  }
+> = {
+  Vegetable: {
+    retailUnits: ['kg', 'piece', 'tali'],
+    wholesaleUnits: ['kg', 'piece', 'tali', 'bandil', 'box'],
+    defaultUnit: 'kg',
+  },
+  Fruit: {
+    retailUnits: ['kg', 'piece'],
+    wholesaleUnits: ['kg', 'piece', 'box'],
+    defaultUnit: 'kg',
+  },
+  Egg: {
+    retailUnits: ['piece'],
+    wholesaleUnits: ['piece', 'half_tray', 'tray'],
+    defaultUnit: 'piece',
+  },
+  Oil: {
+    retailUnits: ['bottle'],
+    wholesaleUnits: ['bottle', 'gallon', 'container'],
+    defaultUnit: 'bottle',
+  },
+  Groceries: {
+    retailUnits: ['piece', 'pack', 'bottle'],
+    wholesaleUnits: [],
+    defaultUnit: 'piece',
+  },
+  Rice: {
+    retailUnits: ['kg', 'sack'],
+    wholesaleUnits: ['kg', 'sack'],
+    defaultUnit: 'kg',
+  },
+};
+
+export function getCategoryAllUnits(category: Exclude<ProduceCategory, 'Lahat'>): PricingUnit[] {
+  const cfg = CATEGORY_UNIT_CONFIG[category];
+  const seen = new Set<PricingUnit>();
+  const combined: PricingUnit[] = [];
+  for (const u of [...cfg.retailUnits, ...cfg.wholesaleUnits]) {
+    if (!seen.has(u)) {
+      seen.add(u);
+      combined.push(u);
+    }
+  }
+  return combined;
+}
 
 export function getCategoryLabel(category: ProduceCategory): string {
   return CATEGORY_LABELS[category] ?? category;
@@ -61,6 +117,10 @@ export function getUnitLabel(unit: PricingUnit | string): string {
       return '½ Gallon';
     case 'container':
       return 'Container';
+    case 'pack':
+      return 'Pack';
+    case 'sack':
+      return 'Sack';
     default:
       return unit;
   }
@@ -90,6 +150,10 @@ export function getUnitNoun(unit: PricingUnit | string): string {
       return '½ gallon';
     case 'container':
       return 'container';
+    case 'pack':
+      return 'pack';
+    case 'sack':
+      return 'sack';
     default:
       return unit;
   }
@@ -119,6 +183,10 @@ export function getQuickAddLabel(unit: PricingUnit | string): string {
       return '½ gal';
     case 'container':
       return '1 cont';
+    case 'pack':
+      return '1 pack';
+    case 'sack':
+      return '1 sack';
     default:
       return `1 ${unit}`;
   }
@@ -150,6 +218,10 @@ export function getRetailPriceForUnit(item: ProduceItem, unit: PricingUnit): num
         : null;
     case 'container':
       return item.pricePerContainer && item.pricePerContainer > 0 ? item.pricePerContainer : null;
+    case 'pack':
+      return item.pricePerPack && item.pricePerPack > 0 ? item.pricePerPack : null;
+    case 'sack':
+      return item.pricePerSack && item.pricePerSack > 0 ? item.pricePerSack : null;
   }
 }
 
@@ -201,6 +273,14 @@ export function getExplicitWholesalePriceForUnit(
     case 'container':
       return item.wholesalePricePerContainer && item.wholesalePricePerContainer > 0
         ? item.wholesalePricePerContainer
+        : null;
+    case 'pack':
+      return item.wholesalePricePerPack && item.wholesalePricePerPack > 0
+        ? item.wholesalePricePerPack
+        : null;
+    case 'sack':
+      return item.wholesalePricePerSack && item.wholesalePricePerSack > 0
+        ? item.wholesalePricePerSack
         : null;
   }
 }
@@ -278,6 +358,12 @@ export function formatQuantityLabel(quantity: number, unit: PricingUnit | string
   }
   if (unit === 'container') {
     return `${clean} ${quantity === 1 ? 'container' : 'containers'}`;
+  }
+  if (unit === 'pack') {
+    return `${clean} ${quantity === 1 ? 'pack' : 'packs'}`;
+  }
+  if (unit === 'sack') {
+    return `${clean} ${quantity === 1 ? 'sack' : 'sacks'}`;
   }
   return `${clean} bandil`;
 }

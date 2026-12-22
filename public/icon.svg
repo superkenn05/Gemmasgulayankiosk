@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="112" fill="#1F5E3B" />
+  <circle cx="256" cy="256" r="176" fill="#17472C" />
+  <!-- Fresh twin leaves -->
+  <path
+    d="M256 226 C256 172, 206 130, 152 134 C150 190, 198 232, 256 226 Z"
+    fill="#8CE0A8"
+  />
+  <path
+    d="M256 226 C256 164, 308 118, 366 122 C368 182, 318 228, 256 226 Z"
+    fill="#F8F9F6"
+  />
+  <path
+    d="M256 266 V196"
+    stroke="#1F5E3B"
+    stroke-width="14"
+    stroke-linecap="round"
+  />
+  <!-- Market basket silhouette -->
+  <path
+    d="M138 248 H374 C384 248, 390 258, 386 268 L358 358 C353 374, 339 384, 322 384 H190 C173 384, 159 374, 154 358 L126 268 C122 258, 128 248, 138 248 Z"
+    fill="#F8F9F6"
+  />
+  <rect x="116" y="230" width="280" height="32" rx="16" fill="#FFFFFF" />
+  <!-- Basket ribs -->
+  <path d="M206 290 V346" stroke="#1F5E3B" stroke-width="14" stroke-linecap="round" />
+  <path d="M256 290 V346" stroke="#1F5E3B" stroke-width="14" stroke-linecap="round" />
+  <path d="M306 290 V346" stroke="#1F5E3B" stroke-width="14" stroke-linecap="round" />
+</svg>

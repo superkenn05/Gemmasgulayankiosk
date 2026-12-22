@@ -4,7 +4,8 @@ export type ProduceCategory =
   | 'Fruit'
   | 'Egg'
   | 'Oil'
-  | 'Groceries';
+  | 'Groceries'
+  | 'Rice';
 
 export type PricingUnit =
   | 'kg'
@@ -17,7 +18,9 @@ export type PricingUnit =
   | 'bottle'
   | 'gallon'
   | 'half_gallon'
-  | 'container';
+  | 'container'
+  | 'pack'
+  | 'sack';
 
 export type CustomerType = 'retail' | 'wholesale';
 
@@ -67,6 +70,10 @@ export interface ProduceItem {
   pricePerHalfGallon?: number | null;
   /** Retail price per container (null or 0 if not sold by container) */
   pricePerContainer?: number | null;
+  /** Retail price per pack (null or 0 if not sold by pack) */
+  pricePerPack?: number | null;
+  /** Retail price per sack (null or 0 if not sold by sack) */
+  pricePerSack?: number | null;
   /** Optional wholesale price per kilogram */
   wholesalePricePerKg?: number | null;
   /** Optional wholesale price per bandil */
@@ -89,6 +96,10 @@ export interface ProduceItem {
   wholesalePricePerHalfGallon?: number | null;
   /** Optional wholesale price per container */
   wholesalePricePerContainer?: number | null;
+  /** Optional wholesale price per pack */
+  wholesalePricePerPack?: number | null;
+  /** Optional wholesale price per sack */
+  wholesalePricePerSack?: number | null;
   defaultUnit: PricingUnit;
   imageUrl?: string;
   artworkId?: ArtworkId;

@@ -1,0 +1,640 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Shared Primitives ----
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    // Bootstrapped store admin (verified email only) OR trusted /admins/{uid} doc
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'markkenmadrid05@gmail.com'
+        || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data)
+        || data[field] == null
+        || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidOptionalNonNegNumber(data, field) {
+      return !(field in data)
+        || data[field] == null
+        || (data[field] is number && data[field] >= 0 && data[field] <= 100000000);
+    }
+
+    function isValidCategory(cat) {
+      return cat is string && cat in ['Vegetable', 'Fruit', 'Egg', 'Oil', 'Groceries', 'Rice'];
+    }
+
+    function isValidUnit(unit) {
+      return unit is string && unit in [
+        'kg',
+        'bandil',
+        'tali',
+        'piece',
+        'box',
+        'tray',
+        'half_tray',
+        'bottle',
+        'gallon',
+        'half_gallon',
+        'container',
+        'pack',
+        'sack'
+      ];
+    }
+
+    function isValidPaymentMethod(method) {
+      return method is string && method in ['Cash', 'GCash', 'Maya'];
+    }
+
+    function isValidPaymentStatus(status) {
+      return status is string && status in ['Paid', 'Partial', 'Unpaid'];
+    }
+
+    function isValidCustomerType(customerType) {
+      return customerType is string && customerType in ['retail', 'wholesale'];
+    }
+
+    // ---- Validation Blueprints ----
+    function isValidSharedCatalogItem(data, itemId) {
+      return data.keys().hasAll([
+          'catalogScope',
+          'updatedBy',
+          'id',
+          'name',
+          'englishName',
+          'category',
+          'defaultUnit',
+          'inStock',
+          'origin',
+          'popular',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'catalogScope',
+          'updatedBy',
+          'id',
+          'name',
+          'englishName',
+          'category',
+          'defaultUnit',
+          'pricePerKg',
+          'pricePerBandil',
+          'pricePerTali',
+          'pricePerPiece',
+          'pricePerBox',
+          'pricePerTray',
+          'pricePerHalfTray',
+          'pricePerBottle',
+          'pricePerGallon',
+          'pricePerHalfGallon',
+          'pricePerContainer',
+          'pricePerPack',
+          'pricePerSack',
+          'wholesalePricePerKg',
+          'wholesalePricePerBandil',
+          'wholesalePricePerTali',
+          'wholesalePricePerPiece',
+          'wholesalePricePerBox',
+          'wholesalePricePerTray',
+          'wholesalePricePerHalfTray',
+          'wholesalePricePerBottle',
+          'wholesalePricePerGallon',
+          'wholesalePricePerHalfGallon',
+          'wholesalePricePerContainer',
+          'wholesalePricePerPack',
+          'wholesalePricePerSack',
+          'imageUrl',
+          'artworkId',
+          'inStock',
+          'origin',
+          'popular',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.catalogScope is string && data.catalogScope == 'shared'
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && isValidId(data.updatedBy)
+        && data.id is string && isValidId(data.id) && data.id == itemId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.englishName is string && data.englishName.size() <= 140
+        && isValidCategory(data.category)
+        && isValidUnit(data.defaultUnit)
+        && isValidOptionalNonNegNumber(data, 'pricePerKg')
+        && isValidOptionalNonNegNumber(data, 'pricePerBandil')
+        && isValidOptionalNonNegNumber(data, 'pricePerTali')
+        && isValidOptionalNonNegNumber(data, 'pricePerPiece')
+        && isValidOptionalNonNegNumber(data, 'pricePerBox')
+        && isValidOptionalNonNegNumber(data, 'pricePerTray')
+        && isValidOptionalNonNegNumber(data, 'pricePerHalfTray')
+        && isValidOptionalNonNegNumber(data, 'pricePerBottle')
+        && isValidOptionalNonNegNumber(data, 'pricePerGallon')
+        && isValidOptionalNonNegNumber(data, 'pricePerHalfGallon')
+        && isValidOptionalNonNegNumber(data, 'pricePerContainer')
+        && isValidOptionalNonNegNumber(data, 'pricePerPack')
+        && isValidOptionalNonNegNumber(data, 'pricePerSack')
+        && isValidOptionalNonNegNumber(data, 'wholesalePricePerKg')
+        && isValidOptionalNonNegNumber(data, 'wholesalePricePerBandil')
+        && isValidOptionalNonNegNumber(data, 'wholesalePricePerTali')
+        && isValidOptionalNonNegNumber(data, 'wholesalePricePerPiece')
+        && isValidOptionalNonNegNumber(data, 'wholesalePricePerBox')
+        && isValidOptionalNonNegNumber(data, 'wholesalePricePerTray')
+        && isValidOptionalNonNegNumber(data, 'wholesalePricePerHalfTray')
+        && isValidOptionalNonNegNumber(data, 'wholesalePricePerBottle')
+        && isValidOptionalNonNegNumber(data, 'wholesalePricePerGallon')
+        && isValidOptionalNonNegNumber(data, 'wholesalePricePerHalfGallon')
+        && isValidOptionalNonNegNumber(data, 'wholesalePricePerContainer')
+        && isValidOptionalNonNegNumber(data, 'wholesalePricePerPack')
+        && isValidOptionalNonNegNumber(data, 'wholesalePricePerSack')
+        && isValidOptionalString(data, 'imageUrl', 300)
+        && isValidOptionalString(data, 'artworkId', 40)
+        && data.inStock is bool
+        && data.origin is string && data.origin.size() <= 100
+        && data.popular is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStoreSettings(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'storeName',
+          'storeAddress',
+          'storeContact',
+          'nextReceiptSeq',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'storeName',
+          'storeAddress',
+          'storeContact',
+          'nextReceiptSeq',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.storeName is string && data.storeName.size() >= 1 && data.storeName.size() <= 80
+        && data.storeAddress is string && data.storeAddress.size() <= 160
+        && data.storeContact is string && data.storeContact.size() <= 80
+        && data.nextReceiptSeq is number && data.nextReceiptSeq >= 1 && data.nextReceiptSeq <= 100000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLegacyCatalogItem(data, userId, itemId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'id',
+          'name',
+          'englishName',
+          'category',
+          'defaultUnit',
+          'inStock',
+          'origin',
+          'popular',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'id',
+          'name',
+          'englishName',
+          'category',
+          'defaultUnit',
+          'pricePerKg',
+          'pricePerBandil',
+          'pricePerTali',
+          'pricePerPiece',
+          'pricePerBox',
+          'pricePerTray',
+          'pricePerHalfTray',
+          'pricePerBottle',
+          'pricePerGallon',
+          'pricePerHalfGallon',
+          'pricePerContainer',
+          'pricePerPack',
+          'pricePerSack',
+          'wholesalePricePerKg',
+          'wholesalePricePerBandil',
+          'wholesalePricePerTali',
+          'wholesalePricePerPiece',
+          'wholesalePricePerBox',
+          'wholesalePricePerTray',
+          'wholesalePricePerHalfTray',
+          'wholesalePricePerBottle',
+          'wholesalePricePerGallon',
+          'wholesalePricePerHalfGallon',
+          'wholesalePricePerContainer',
+          'wholesalePricePerPack',
+          'wholesalePricePerSack',
+          'imageUrl',
+          'artworkId',
+          'inStock',
+          'origin',
+          'popular',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.id is string && isValidId(data.id) && data.id == itemId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.englishName is string && data.englishName.size() <= 140
+        && isValidCategory(data.category)
+        && isValidUnit(data.defaultUnit)
+        && isValidOptionalNonNegNumber(data, 'pricePerKg')
+        && isValidOptionalNonNegNumber(data, 'pricePerBandil')
+        && isValidOptionalNonNegNumber(data, 'pricePerTali')
+        && isValidOptionalNonNegNumber(data, 'pricePerPiece')
+        && isValidOptionalNonNegNumber(data, 'pricePerBox')
+        && isValidOptionalNonNegNumber(data, 'pricePerTray')
+        && isValidOptionalNonNegNumber(data, 'pricePerHalfTray')
+        && isValidOptionalNonNegNumber(data, 'pricePerBottle')
+        && isValidOptionalNonNegNumber(data, 'pricePerGallon')
+        && isValidOptionalNonNegNumber(data, 'pricePerHalfGallon')
+        && isValidOptionalNonNegNumber(data, 'pricePerContainer')
+        && isValidOptionalNonNegNumber(data, 'pricePerPack')
+        && isValidOptionalNonNegNumber(data, 'pricePerSack')
+        && isValidOptionalNonNegNumber(data, 'wholesalePricePerKg')
+        && isValidOptionalNonNegNumber(data, 'wholesalePricePerBandil')
+        && isValidOptionalNonNegNumber(data, 'wholesalePricePerTali')
+        && isValidOptionalNonNegNumber(data, 'wholesalePricePerPiece')
+        && isValidOptionalNonNegNumber(data, 'wholesalePricePerBox')
+        && isValidOptionalNonNegNumber(data, 'wholesalePricePerTray')
+        && isValidOptionalNonNegNumber(data, 'wholesalePricePerHalfTray')
+        && isValidOptionalNonNegNumber(data, 'wholesalePricePerBottle')
+        && isValidOptionalNonNegNumber(data, 'wholesalePricePerGallon')
+        && isValidOptionalNonNegNumber(data, 'wholesalePricePerHalfGallon')
+        && isValidOptionalNonNegNumber(data, 'wholesalePricePerContainer')
+        && isValidOptionalNonNegNumber(data, 'wholesalePricePerPack')
+        && isValidOptionalNonNegNumber(data, 'wholesalePricePerSack')
+        && isValidOptionalString(data, 'imageUrl', 300)
+        && isValidOptionalString(data, 'artworkId', 40)
+        && data.inStock is bool
+        && data.origin is string && data.origin.size() <= 100
+        && data.popular is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReceipt(data, userId, receiptId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'receiptNumber',
+          'createdAtIso',
+          'customerName',
+          'customerType',
+          'paymentMethod',
+          'items',
+          'subtotal',
+          'discountAmount',
+          'previousBalance',
+          'total',
+          'cashTendered',
+          'changeAmount',
+          'amountPaid',
+          'balanceDue',
+          'paymentStatus',
+          'carriedFromReceipts',
+          'balancePayments',
+          'storeName',
+          'storeAddress',
+          'storeContact',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'receiptNumber',
+          'createdAtIso',
+          'customerName',
+          'customerType',
+          'paymentMethod',
+          'items',
+          'subtotal',
+          'discountAmount',
+          'previousBalance',
+          'total',
+          'cashTendered',
+          'changeAmount',
+          'amountPaid',
+          'balanceDue',
+          'paymentStatus',
+          'carriedOverToReceipt',
+          'carriedFromReceipts',
+          'balancePayments',
+          'storeName',
+          'storeAddress',
+          'storeContact',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.receiptNumber is string && data.receiptNumber.size() >= 1 && data.receiptNumber.size() <= 64
+        && data.receiptNumber == receiptId && isValidId(data.receiptNumber)
+        && data.createdAtIso is string && data.createdAtIso.size() >= 1 && data.createdAtIso.size() <= 40
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100
+        && isValidCustomerType(data.customerType)
+        && isValidPaymentMethod(data.paymentMethod)
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 100 && data.items[0] is map
+        && data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 100000000
+        && data.discountAmount is number && data.discountAmount >= 0 && data.discountAmount <= 100000000
+        && data.previousBalance is number && data.previousBalance >= 0 && data.previousBalance <= 100000000
+        && data.total is number && data.total >= 0 && data.total <= 100000000
+        && data.cashTendered is number && data.cashTendered >= 0 && data.cashTendered <= 100000000
+        && data.changeAmount is number && data.changeAmount >= 0 && data.changeAmount <= 100000000
+        && data.amountPaid is number && data.amountPaid >= 0 && data.amountPaid <= 100000000
+        && data.balanceDue is number && data.balanceDue >= 0 && data.balanceDue <= 100000000
+        && isValidPaymentStatus(data.paymentStatus)
+        && isValidOptionalString(data, 'carriedOverToReceipt', 64)
+        && data.carriedFromReceipts is list && data.carriedFromReceipts.size() <= 50
+        && (data.carriedFromReceipts.size() == 0 || data.carriedFromReceipts[0] is string)
+        && data.balancePayments is list && data.balancePayments.size() <= 100
+        && (data.balancePayments.size() == 0 || data.balancePayments[0] is map)
+        && data.storeName is string && data.storeName.size() >= 1 && data.storeName.size() <= 80
+        && data.storeAddress is string && data.storeAddress.size() <= 160
+        && data.storeContact is string && data.storeContact.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ---- Admin Allowlist (Read-only self check; client writes denied) ----
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && isOwner(adminUid);
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    // ---- Shared Master Product Catalog (Single Source of Truth) ----
+    match /catalog/{itemId} {
+      // Non-PII public store prices readable by all users/devices
+      allow get: if isValidId(itemId) && existing().catalogScope == 'shared';
+      allow list: if existing().catalogScope == 'shared';
+
+      // Only verified store admins can create, update, or delete shared products & prices
+      allow create: if isAdmin()
+        && isValidId(itemId)
+        && isValidSharedCatalogItem(incoming(), itemId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(itemId)
+        && isValidSharedCatalogItem(incoming(), itemId)
+        && incoming().catalogScope == existing().catalogScope
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: UpdateSharedProduct
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'updatedBy',
+            'name',
+            'englishName',
+            'category',
+            'defaultUnit',
+            'pricePerKg',
+            'pricePerBandil',
+            'pricePerTali',
+            'pricePerPiece',
+            'pricePerBox',
+            'pricePerTray',
+            'pricePerHalfTray',
+            'pricePerBottle',
+            'pricePerGallon',
+            'pricePerHalfGallon',
+            'pricePerContainer',
+            'pricePerPack',
+            'pricePerSack',
+            'wholesalePricePerKg',
+            'wholesalePricePerBandil',
+            'wholesalePricePerTali',
+            'wholesalePricePerPiece',
+            'wholesalePricePerBox',
+            'wholesalePricePerTray',
+            'wholesalePricePerHalfTray',
+            'wholesalePricePerBottle',
+            'wholesalePricePerGallon',
+            'wholesalePricePerHalfGallon',
+            'wholesalePricePerContainer',
+            'wholesalePricePerPack',
+            'wholesalePricePerSack',
+            'imageUrl',
+            'artworkId',
+            'inStock',
+            'origin',
+            'popular',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isAdmin() && isValidId(itemId);
+    }
+
+    // ---- User Store Workspace (Owner-Isolated) ----
+    match /users/{userId}/store/{settingId} {
+      allow get: if isValidId(userId) && settingId == 'settings' && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && settingId == 'settings'
+        && isValidStoreSettings(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && settingId == 'settings'
+        && isValidStoreSettings(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'storeName',
+            'storeAddress',
+            'storeContact',
+            'nextReceiptSeq',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if false;
+    }
+
+    // Legacy per-user catalog kept safely owner-isolated during migration
+    match /users/{userId}/catalog/{itemId} {
+      allow get: if isValidId(userId) && isValidId(itemId) && isOwner(userId);
+      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidId(itemId)
+        && isValidLegacyCatalogItem(incoming(), userId, itemId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidId(itemId)
+        && isValidLegacyCatalogItem(incoming(), userId, itemId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'englishName',
+          'category',
+          'defaultUnit',
+          'pricePerKg',
+          'pricePerBandil',
+          'pricePerTali',
+          'pricePerPiece',
+          'pricePerBox',
+          'pricePerTray',
+          'pricePerHalfTray',
+          'pricePerBottle',
+          'pricePerGallon',
+          'pricePerHalfGallon',
+          'pricePerContainer',
+          'pricePerPack',
+          'pricePerSack',
+          'wholesalePricePerKg',
+          'wholesalePricePerBandil',
+          'wholesalePricePerTali',
+          'wholesalePricePerPiece',
+          'wholesalePricePerBox',
+          'wholesalePricePerTray',
+          'wholesalePricePerHalfTray',
+          'wholesalePricePerBottle',
+          'wholesalePricePerGallon',
+          'wholesalePricePerHalfGallon',
+          'wholesalePricePerContainer',
+          'wholesalePricePerPack',
+          'wholesalePricePerSack',
+          'imageUrl',
+          'artworkId',
+          'inStock',
+          'origin',
+          'popular',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidId(itemId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    match /users/{userId}/receipts/{receiptId} {
+      allow get: if isValidId(userId) && isValidId(receiptId) && isOwner(userId);
+      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidId(receiptId)
+        && isValidReceipt(incoming(), userId, receiptId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidId(receiptId)
+        && isValidReceipt(incoming(), userId, receiptId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().receiptNumber == existing().receiptNumber
+        && incoming().createdAtIso == existing().createdAtIso
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: RecordBalancePayment
+          (
+            existing().paymentStatus != 'Paid'
+            && (!('carriedOverToReceipt' in existing()) || existing().carriedOverToReceipt == null)
+            && incoming().balanceDue <= existing().balanceDue
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'amountPaid',
+              'balanceDue',
+              'paymentStatus',
+              'balancePayments',
+              'updatedAt'
+            ])
+          )
+          // Action: CarryOverToReceipt
+          || (
+            existing().paymentStatus != 'Paid'
+            && (!('carriedOverToReceipt' in existing()) || existing().carriedOverToReceipt == null)
+            && incoming().paymentStatus == 'Paid'
+            && incoming().balanceDue == 0
+            && 'carriedOverToReceipt' in incoming()
+            && incoming().carriedOverToReceipt is string
+            && incoming().carriedOverToReceipt.size() >= 1
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'amountPaid',
+              'balanceDue',
+              'paymentStatus',
+              'carriedOverToReceipt',
+              'updatedAt'
+            ])
+          )
+          // Action: AttachRecentBalance
+          || (
+            incoming().previousBalance > existing().previousBalance
+            && incoming().total >= existing().total
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'previousBalance',
+              'carriedFromReceipts',
+              'total',
+              'balanceDue',
+              'paymentStatus',
+              'changeAmount',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidId(receiptId)
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}

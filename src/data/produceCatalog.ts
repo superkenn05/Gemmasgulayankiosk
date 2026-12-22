@@ -535,29 +535,35 @@ export const INITIAL_PRODUCE_CATALOG: ProduceItem[] = [
   },
 
   // ========================
-  // GROCERIES
+  // RICE
   // ========================
   {
     id: 'bigas-dinorado',
     name: 'Bigas (Dinorado)',
     englishName: 'Premium White Rice',
-    category: 'Groceries',
+    category: 'Rice',
     pricePerKg: 62,
     pricePerBandil: null,
     pricePerTali: null,
     pricePerPiece: null,
-    pricePerBox: 1450,
+    pricePerBox: null,
+    pricePerSack: 1450,
     wholesalePricePerKg: 57,
     wholesalePricePerBandil: null,
     wholesalePricePerTali: null,
     wholesalePricePerPiece: null,
-    wholesalePricePerBox: 1380,
+    wholesalePricePerBox: null,
+    wholesalePricePerSack: 1380,
     defaultUnit: 'kg',
     imageUrl: '/src/assets/images/product_dinorado_rice_1796736248548.jpg',
     inStock: true,
     origin: 'Nueva Ecija Harvest',
     popular: true,
   },
+
+  // ========================
+  // GROCERIES
+  // ========================
   {
     id: 'asukal-pula',
     name: 'Asukal na Pula',
