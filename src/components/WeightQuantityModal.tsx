@@ -156,13 +156,13 @@ export function WeightQuantityModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#18221B]/50 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#18221B]/50 p-2.5 backdrop-blur-[2px] sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="qty-modal-title"
     >
-      <div className="max-h-[94vh] w-full max-w-md overflow-y-auto rounded-2xl border border-[#DCE2D7] bg-white shadow-xl">
-        <div className="relative h-40 w-full">
+      <div className="max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl border border-[#DCE2D7] bg-white shadow-xl">
+        <div className="relative h-36 w-full sm:h-40">
           <ProduceArtwork
             name={item.name}
             imageUrl={item.imageUrl}
@@ -179,18 +179,18 @@ export function WeightQuantityModal({
           </button>
         </div>
 
-        <div className="space-y-4 p-5 sm:p-6">
-          <div className="flex items-start justify-between gap-4">
-            <div>
+        <div className="space-y-4 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
               <p className="text-xs font-medium text-[#5B685E]">
                 {getCategoryLabel(item.category)} · {item.origin}
               </p>
-              <h2 id="qty-modal-title" className="mt-0.5 font-display text-2xl font-bold text-[#18221B]">
+              <h2 id="qty-modal-title" className="mt-0.5 font-display text-xl font-bold text-[#18221B] sm:text-2xl">
                 {item.name}
               </h2>
               <p className="text-sm text-[#5B685E]">{item.englishName}</p>
             </div>
-            <div className="text-right">
+            <div className="shrink-0 text-right">
               <p className="font-mono text-base font-bold text-[#1F5E3B] tabular-nums">
                 {formatUnitPrice(activeUnitPrice, selectedUnit)}
               </p>
@@ -240,12 +240,12 @@ export function WeightQuantityModal({
             <div
               className={`grid gap-2 ${
                 isKg
-                  ? 'grid-cols-3'
+                  ? 'grid-cols-2 sm:grid-cols-3'
                   : countPresets.length === 6
                     ? 'grid-cols-3 sm:grid-cols-6'
                     : countPresets.length === 5
-                      ? 'grid-cols-5'
-                      : 'grid-cols-4'
+                      ? 'grid-cols-3 sm:grid-cols-5'
+                      : 'grid-cols-2 sm:grid-cols-4'
               }`}
             >
               {countPresets.map((preset) => {
@@ -257,7 +257,7 @@ export function WeightQuantityModal({
                     onClick={() =>
                       isKg ? applyKgPreset(preset.value) : setCountInput(String(preset.value))
                     }
-                    className={`min-h-[40px] rounded-xl border px-2 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                    className={`min-h-[42px] rounded-xl border px-2 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                       isActive
                         ? 'border-[#1F5E3B] bg-[#1F5E3B] text-white'
                         : 'border-[#DCE2D7] bg-[#F8F9F6] text-[#18221B] hover:border-[#1F5E3B]/40 hover:bg-[#EFF2EC]'
@@ -300,7 +300,7 @@ export function WeightQuantityModal({
                     onFocus={(e) => e.target.select()}
                     onChange={(e) => setKgInput(e.target.value)}
                     placeholder="0"
-                    className="min-h-[42px] w-full rounded-lg border border-[#DCE2D7] bg-white px-3 py-2 font-mono text-sm font-bold text-[#18221B] tabular-nums focus:border-[#1F5E3B] focus:outline-none"
+                    className="min-h-[42px] w-full rounded-lg border border-[#DCE2D7] bg-white px-3 py-2 font-mono text-base font-bold text-[#18221B] tabular-nums focus:border-[#1F5E3B] focus:outline-none sm:text-sm"
                   />
                 </div>
 
@@ -321,7 +321,7 @@ export function WeightQuantityModal({
                     onFocus={(e) => e.target.select()}
                     onChange={(e) => setGramInput(e.target.value)}
                     placeholder="e.g. 350.50"
-                    className="min-h-[42px] w-full rounded-lg border border-[#DCE2D7] bg-white px-3 py-2 font-mono text-sm font-bold text-[#18221B] tabular-nums focus:border-[#1F5E3B] focus:outline-none"
+                    className="min-h-[42px] w-full rounded-lg border border-[#DCE2D7] bg-white px-3 py-2 font-mono text-base font-bold text-[#18221B] tabular-nums focus:border-[#1F5E3B] focus:outline-none sm:text-sm"
                   />
                 </div>
               </div>

@@ -20,7 +20,9 @@ export type PricingUnit =
   | 'half_gallon'
   | 'container'
   | 'pack'
-  | 'sack';
+  | 'bal'
+  | 'sack'
+  | 'five_kilo_sack';
 
 export type CustomerType = 'retail' | 'wholesale';
 
@@ -72,8 +74,12 @@ export interface ProduceItem {
   pricePerContainer?: number | null;
   /** Retail price per pack (null or 0 if not sold by pack) */
   pricePerPack?: number | null;
+  /** Retail price per bal (null or 0 if not sold by bal) */
+  pricePerBal?: number | null;
   /** Retail price per sack (null or 0 if not sold by sack) */
   pricePerSack?: number | null;
+  /** Retail price per 5 kilo sack (null or 0 if not sold by 5 kilo sack) */
+  pricePerFiveKiloSack?: number | null;
   /** Optional wholesale price per kilogram */
   wholesalePricePerKg?: number | null;
   /** Optional wholesale price per bandil */
@@ -98,8 +104,12 @@ export interface ProduceItem {
   wholesalePricePerContainer?: number | null;
   /** Optional wholesale price per pack */
   wholesalePricePerPack?: number | null;
+  /** Optional wholesale price per bal */
+  wholesalePricePerBal?: number | null;
   /** Optional wholesale price per sack */
   wholesalePricePerSack?: number | null;
+  /** Optional wholesale price per 5 kilo sack */
+  wholesalePricePerFiveKiloSack?: number | null;
   defaultUnit: PricingUnit;
   imageUrl?: string;
   artworkId?: ArtworkId;

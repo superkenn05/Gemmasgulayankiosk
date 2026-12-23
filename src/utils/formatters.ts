@@ -29,7 +29,9 @@ export const ALL_PRICING_UNITS: PricingUnit[] = [
   'half_gallon',
   'container',
   'pack',
+  'bal',
   'sack',
+  'five_kilo_sack',
 ];
 
 export const CATEGORY_UNIT_CONFIG: Record<
@@ -42,7 +44,7 @@ export const CATEGORY_UNIT_CONFIG: Record<
 > = {
   Vegetable: {
     retailUnits: ['kg', 'piece', 'tali'],
-    wholesaleUnits: ['kg', 'piece', 'tali', 'bandil', 'box'],
+    wholesaleUnits: ['kg', 'piece', 'tali', 'bandil', 'box', 'sack'],
     defaultUnit: 'kg',
   },
   Fruit: {
@@ -57,18 +59,18 @@ export const CATEGORY_UNIT_CONFIG: Record<
   },
   Oil: {
     retailUnits: ['bottle'],
-    wholesaleUnits: ['bottle', 'gallon', 'container'],
+    wholesaleUnits: ['half_gallon', 'gallon', 'container'],
     defaultUnit: 'bottle',
   },
   Groceries: {
-    retailUnits: ['piece', 'pack', 'bottle'],
-    wholesaleUnits: [],
+    retailUnits: ['piece', 'pack', 'bottle', 'kg'],
+    wholesaleUnits: ['pack', 'bal', 'kg'],
     defaultUnit: 'piece',
   },
   Rice: {
-    retailUnits: ['kg', 'sack'],
-    wholesaleUnits: ['kg', 'sack'],
-    defaultUnit: 'kg',
+    retailUnits: ['kg', 'sack', 'five_kilo_sack'],
+    wholesaleUnits: ['kg', 'sack', 'five_kilo_sack'],
+    defaultUnit: 'five_kilo_sack',
   },
 };
 
@@ -119,8 +121,12 @@ export function getUnitLabel(unit: PricingUnit | string): string {
       return 'Container';
     case 'pack':
       return 'Pack';
+    case 'bal':
+      return 'Bal';
     case 'sack':
       return 'Sack';
+    case 'five_kilo_sack':
+      return '5 kg Sack';
     default:
       return unit;
   }
@@ -152,8 +158,12 @@ export function getUnitNoun(unit: PricingUnit | string): string {
       return 'container';
     case 'pack':
       return 'pack';
+    case 'bal':
+      return 'bal';
     case 'sack':
       return 'sack';
+    case 'five_kilo_sack':
+      return '5 kg sack';
     default:
       return unit;
   }
@@ -185,8 +195,12 @@ export function getQuickAddLabel(unit: PricingUnit | string): string {
       return '1 cont';
     case 'pack':
       return '1 pack';
+    case 'bal':
+      return '1 bal';
     case 'sack':
       return '1 sack';
+    case 'five_kilo_sack':
+      return '1 (5 kg)';
     default:
       return `1 ${unit}`;
   }
@@ -220,8 +234,14 @@ export function getRetailPriceForUnit(item: ProduceItem, unit: PricingUnit): num
       return item.pricePerContainer && item.pricePerContainer > 0 ? item.pricePerContainer : null;
     case 'pack':
       return item.pricePerPack && item.pricePerPack > 0 ? item.pricePerPack : null;
+    case 'bal':
+      return item.pricePerBal && item.pricePerBal > 0 ? item.pricePerBal : null;
     case 'sack':
       return item.pricePerSack && item.pricePerSack > 0 ? item.pricePerSack : null;
+    case 'five_kilo_sack':
+      return item.pricePerFiveKiloSack && item.pricePerFiveKiloSack > 0
+        ? item.pricePerFiveKiloSack
+        : null;
   }
 }
 
@@ -278,9 +298,17 @@ export function getExplicitWholesalePriceForUnit(
       return item.wholesalePricePerPack && item.wholesalePricePerPack > 0
         ? item.wholesalePricePerPack
         : null;
+    case 'bal':
+      return item.wholesalePricePerBal && item.wholesalePricePerBal > 0
+        ? item.wholesalePricePerBal
+        : null;
     case 'sack':
       return item.wholesalePricePerSack && item.wholesalePricePerSack > 0
         ? item.wholesalePricePerSack
+        : null;
+    case 'five_kilo_sack':
+      return item.wholesalePricePerFiveKiloSack && item.wholesalePricePerFiveKiloSack > 0
+        ? item.wholesalePricePerFiveKiloSack
         : null;
   }
 }
@@ -362,8 +390,14 @@ export function formatQuantityLabel(quantity: number, unit: PricingUnit | string
   if (unit === 'pack') {
     return `${clean} ${quantity === 1 ? 'pack' : 'packs'}`;
   }
+  if (unit === 'bal') {
+    return `${clean} bal`;
+  }
   if (unit === 'sack') {
     return `${clean} ${quantity === 1 ? 'sack' : 'sacks'}`;
+  }
+  if (unit === 'five_kilo_sack') {
+    return `${clean} ${quantity === 1 ? '5 kg sack' : '5 kg sacks'}`;
   }
   return `${clean} bandil`;
 }

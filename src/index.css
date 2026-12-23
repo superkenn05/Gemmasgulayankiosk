@@ -11,6 +11,12 @@
     font-family: var(--font-sans);
     background-color: #f8f9f6;
     color: #18221b;
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    overflow-x: clip;
   }
 
   h1, h2, h3, .font-display {
@@ -22,6 +28,15 @@
   font-variant-numeric: tabular-nums;
 }
 
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -31,20 +46,61 @@
   }
 }
 
+#receipt-print-portal {
+  display: none;
+}
+
 @media print {
-  body * {
-    visibility: hidden;
+  @page {
+    margin: 10mm;
   }
-  #printable-receipt-area,
-  #printable-receipt-area * {
-    visibility: visible;
+
+  html,
+  body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    height: auto !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
-  #printable-receipt-area {
-    position: absolute;
-    left: 50%;
-    top: 0;
-    transform: translateX(-50%);
-    width: 360px;
+
+  #root {
+    display: none !important;
+  }
+
+  #receipt-print-portal {
+    display: flex !important;
+    justify-content: center;
+    align-items: flex-start;
+    width: 100%;
+    padding: 0;
+    margin: 0;
+    background: #ffffff;
+  }
+
+  #receipt-print-portal .receipt-print-image {
+    display: block;
+    width: 100%;
+    max-width: 380px;
+    height: auto;
+    margin: 0 auto;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  #receipt-print-portal .receipt-print-paper {
+    width: 100%;
+    max-width: 380px;
+    margin: 0 auto;
+    padding: 16px;
+    background: #ffffff;
+    color: #18221b;
+    border: 1px solid #d4dbd2;
+    border-radius: 10px;
     box-shadow: none !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
   }
 }

@@ -73,7 +73,9 @@ service cloud.firestore {
         'half_gallon',
         'container',
         'pack',
-        'sack'
+        'bal',
+        'sack',
+        'five_kilo_sack'
       ];
     }
 
@@ -125,7 +127,9 @@ service cloud.firestore {
           'pricePerHalfGallon',
           'pricePerContainer',
           'pricePerPack',
+          'pricePerBal',
           'pricePerSack',
+          'pricePerFiveKiloSack',
           'wholesalePricePerKg',
           'wholesalePricePerBandil',
           'wholesalePricePerTali',
@@ -138,7 +142,9 @@ service cloud.firestore {
           'wholesalePricePerHalfGallon',
           'wholesalePricePerContainer',
           'wholesalePricePerPack',
+          'wholesalePricePerBal',
           'wholesalePricePerSack',
+          'wholesalePricePerFiveKiloSack',
           'imageUrl',
           'artworkId',
           'inStock',
@@ -166,7 +172,9 @@ service cloud.firestore {
         && isValidOptionalNonNegNumber(data, 'pricePerHalfGallon')
         && isValidOptionalNonNegNumber(data, 'pricePerContainer')
         && isValidOptionalNonNegNumber(data, 'pricePerPack')
+        && isValidOptionalNonNegNumber(data, 'pricePerBal')
         && isValidOptionalNonNegNumber(data, 'pricePerSack')
+        && isValidOptionalNonNegNumber(data, 'pricePerFiveKiloSack')
         && isValidOptionalNonNegNumber(data, 'wholesalePricePerKg')
         && isValidOptionalNonNegNumber(data, 'wholesalePricePerBandil')
         && isValidOptionalNonNegNumber(data, 'wholesalePricePerTali')
@@ -179,7 +187,9 @@ service cloud.firestore {
         && isValidOptionalNonNegNumber(data, 'wholesalePricePerHalfGallon')
         && isValidOptionalNonNegNumber(data, 'wholesalePricePerContainer')
         && isValidOptionalNonNegNumber(data, 'wholesalePricePerPack')
+        && isValidOptionalNonNegNumber(data, 'wholesalePricePerBal')
         && isValidOptionalNonNegNumber(data, 'wholesalePricePerSack')
+        && isValidOptionalNonNegNumber(data, 'wholesalePricePerFiveKiloSack')
         && isValidOptionalString(data, 'imageUrl', 300)
         && isValidOptionalString(data, 'artworkId', 40)
         && data.inStock is bool
@@ -250,7 +260,9 @@ service cloud.firestore {
           'pricePerHalfGallon',
           'pricePerContainer',
           'pricePerPack',
+          'pricePerBal',
           'pricePerSack',
+          'pricePerFiveKiloSack',
           'wholesalePricePerKg',
           'wholesalePricePerBandil',
           'wholesalePricePerTali',
@@ -263,7 +275,9 @@ service cloud.firestore {
           'wholesalePricePerHalfGallon',
           'wholesalePricePerContainer',
           'wholesalePricePerPack',
+          'wholesalePricePerBal',
           'wholesalePricePerSack',
+          'wholesalePricePerFiveKiloSack',
           'imageUrl',
           'artworkId',
           'inStock',
@@ -290,7 +304,9 @@ service cloud.firestore {
         && isValidOptionalNonNegNumber(data, 'pricePerHalfGallon')
         && isValidOptionalNonNegNumber(data, 'pricePerContainer')
         && isValidOptionalNonNegNumber(data, 'pricePerPack')
+        && isValidOptionalNonNegNumber(data, 'pricePerBal')
         && isValidOptionalNonNegNumber(data, 'pricePerSack')
+        && isValidOptionalNonNegNumber(data, 'pricePerFiveKiloSack')
         && isValidOptionalNonNegNumber(data, 'wholesalePricePerKg')
         && isValidOptionalNonNegNumber(data, 'wholesalePricePerBandil')
         && isValidOptionalNonNegNumber(data, 'wholesalePricePerTali')
@@ -303,7 +319,9 @@ service cloud.firestore {
         && isValidOptionalNonNegNumber(data, 'wholesalePricePerHalfGallon')
         && isValidOptionalNonNegNumber(data, 'wholesalePricePerContainer')
         && isValidOptionalNonNegNumber(data, 'wholesalePricePerPack')
+        && isValidOptionalNonNegNumber(data, 'wholesalePricePerBal')
         && isValidOptionalNonNegNumber(data, 'wholesalePricePerSack')
+        && isValidOptionalNonNegNumber(data, 'wholesalePricePerFiveKiloSack')
         && isValidOptionalString(data, 'imageUrl', 300)
         && isValidOptionalString(data, 'artworkId', 40)
         && data.inStock is bool
@@ -441,7 +459,9 @@ service cloud.firestore {
             'pricePerHalfGallon',
             'pricePerContainer',
             'pricePerPack',
+            'pricePerBal',
             'pricePerSack',
+            'pricePerFiveKiloSack',
             'wholesalePricePerKg',
             'wholesalePricePerBandil',
             'wholesalePricePerTali',
@@ -454,7 +474,9 @@ service cloud.firestore {
             'wholesalePricePerHalfGallon',
             'wholesalePricePerContainer',
             'wholesalePricePerPack',
+            'wholesalePricePerBal',
             'wholesalePricePerSack',
+            'wholesalePricePerFiveKiloSack',
             'imageUrl',
             'artworkId',
             'inStock',
@@ -536,7 +558,9 @@ service cloud.firestore {
           'pricePerHalfGallon',
           'pricePerContainer',
           'pricePerPack',
+          'pricePerBal',
           'pricePerSack',
+          'pricePerFiveKiloSack',
           'wholesalePricePerKg',
           'wholesalePricePerBandil',
           'wholesalePricePerTali',
@@ -549,7 +573,9 @@ service cloud.firestore {
           'wholesalePricePerHalfGallon',
           'wholesalePricePerContainer',
           'wholesalePricePerPack',
+          'wholesalePricePerBal',
           'wholesalePricePerSack',
+          'wholesalePricePerFiveKiloSack',
           'imageUrl',
           'artworkId',
           'inStock',

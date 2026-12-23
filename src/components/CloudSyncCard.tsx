@@ -65,9 +65,9 @@ export function CloudSyncCard({
   const isOfflinePending = syncState === 'pending_offline';
 
   return (
-    <div className="rounded-2xl border border-[#E2E6DC] bg-white p-6">
+    <div className="rounded-2xl border border-[#E2E6DC] bg-white p-4 sm:p-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div className="space-y-1">
+        <div className="min-w-0 space-y-1">
           <div className="flex items-center gap-2">
             {isOfflinePending ? (
               <CloudOff className="h-5 w-5 shrink-0 text-amber-700" />
@@ -82,7 +82,7 @@ export function CloudSyncCard({
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 pt-1 text-xs text-[#5B685E]">
             {user && (
               <>
-                <span className="font-semibold text-[#18221B]">{user.email || user.displayName || 'Signed in'}</span>
+                <span className="break-all font-semibold text-[#18221B]">{user.email || user.displayName || 'Signed in'}</span>
                 <span aria-hidden="true">·</span>
                 <span className={isCatalogAdmin ? 'font-semibold text-[#1F5E3B]' : 'text-[#5B685E]'}>
                   {isCatalogAdmin ? 'Admin · can edit shared prices' : 'View-only · shared store prices'}

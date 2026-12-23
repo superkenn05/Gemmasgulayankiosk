@@ -102,7 +102,9 @@ const UNIT_FIELD_CONFIG: {
     | 'pricePerHalfGallon'
     | 'pricePerContainer'
     | 'pricePerPack'
-    | 'pricePerSack';
+    | 'pricePerBal'
+    | 'pricePerSack'
+    | 'pricePerFiveKiloSack';
   wsKey:
     | 'wholesalePricePerKg'
     | 'wholesalePricePerBandil'
@@ -116,7 +118,9 @@ const UNIT_FIELD_CONFIG: {
     | 'wholesalePricePerHalfGallon'
     | 'wholesalePricePerContainer'
     | 'wholesalePricePerPack'
-    | 'wholesalePricePerSack';
+    | 'wholesalePricePerBal'
+    | 'wholesalePricePerSack'
+    | 'wholesalePricePerFiveKiloSack';
 }[] = [
   {unit: 'kg', label: 'Per Kilo', retailKey: 'pricePerKg', wsKey: 'wholesalePricePerKg'},
   {unit: 'bandil', label: 'Per Bandil', retailKey: 'pricePerBandil', wsKey: 'wholesalePricePerBandil'},
@@ -140,7 +144,14 @@ const UNIT_FIELD_CONFIG: {
     wsKey: 'wholesalePricePerContainer',
   },
   {unit: 'pack', label: 'Per Pack', retailKey: 'pricePerPack', wsKey: 'wholesalePricePerPack'},
+  {unit: 'bal', label: 'Per Bal', retailKey: 'pricePerBal', wsKey: 'wholesalePricePerBal'},
   {unit: 'sack', label: 'Per Sack', retailKey: 'pricePerSack', wsKey: 'wholesalePricePerSack'},
+  {
+    unit: 'five_kilo_sack',
+    label: '5 kg Sack',
+    retailKey: 'pricePerFiveKiloSack',
+    wsKey: 'wholesalePricePerFiveKiloSack',
+  },
 ];
 
 type UnitPriceRecord = Record<PricingUnit, number | null>;
@@ -160,7 +171,9 @@ function createEmptyUnitInputs(): UnitInputRecord {
     half_gallon: '',
     container: '',
     pack: '',
+    bal: '',
     sack: '',
+    five_kilo_sack: '',
   };
 }
 
@@ -178,7 +191,9 @@ function createEmptyUnitPrices(): UnitPriceRecord {
     half_gallon: null,
     container: null,
     pack: null,
+    bal: null,
     sack: null,
+    five_kilo_sack: null,
   };
 }
 
@@ -227,7 +242,9 @@ function parseUnitInputRecord(record: UnitInputRecord): UnitPriceRecord {
     half_gallon: parseOptionalPrice(record.half_gallon),
     container: parseOptionalPrice(record.container),
     pack: parseOptionalPrice(record.pack),
+    bal: parseOptionalPrice(record.bal),
     sack: parseOptionalPrice(record.sack),
+    five_kilo_sack: parseOptionalPrice(record.five_kilo_sack),
   };
 }
 
@@ -262,7 +279,9 @@ function buildPricePatch(
   | 'pricePerHalfGallon'
   | 'pricePerContainer'
   | 'pricePerPack'
+  | 'pricePerBal'
   | 'pricePerSack'
+  | 'pricePerFiveKiloSack'
   | 'wholesalePricePerKg'
   | 'wholesalePricePerBandil'
   | 'wholesalePricePerTali'
@@ -275,7 +294,9 @@ function buildPricePatch(
   | 'wholesalePricePerHalfGallon'
   | 'wholesalePricePerContainer'
   | 'wholesalePricePerPack'
+  | 'wholesalePricePerBal'
   | 'wholesalePricePerSack'
+  | 'wholesalePricePerFiveKiloSack'
 > {
   return {
     pricePerKg: retail.kg,
@@ -290,7 +311,9 @@ function buildPricePatch(
     pricePerHalfGallon: retail.half_gallon,
     pricePerContainer: retail.container,
     pricePerPack: retail.pack,
+    pricePerBal: retail.bal,
     pricePerSack: retail.sack,
+    pricePerFiveKiloSack: retail.five_kilo_sack,
     wholesalePricePerKg: wholesale.kg,
     wholesalePricePerBandil: wholesale.bandil,
     wholesalePricePerTali: wholesale.tali,
@@ -303,7 +326,9 @@ function buildPricePatch(
     wholesalePricePerHalfGallon: wholesale.half_gallon,
     wholesalePricePerContainer: wholesale.container,
     wholesalePricePerPack: wholesale.pack,
+    wholesalePricePerBal: wholesale.bal,
     wholesalePricePerSack: wholesale.sack,
+    wholesalePricePerFiveKiloSack: wholesale.five_kilo_sack,
   };
 }
 
@@ -604,7 +629,7 @@ export function InventoryManagerView({
     : [];
 
   return (
-    <section className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
+    <section className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-8 lg:px-8">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-[#18221B] sm:text-3xl">
@@ -650,7 +675,7 @@ export function InventoryManagerView({
       <CloudSyncCard {...cloudSync} />
 
       {/* Store Settings Card */}
-      <div className="rounded-2xl border border-[#E2E6DC] bg-white p-6">
+      <div className="rounded-2xl border border-[#E2E6DC] bg-white p-4 sm:p-6">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <h2 className="font-display text-lg font-bold text-[#18221B]">
             Store Details on Picture Receipt
@@ -658,7 +683,7 @@ export function InventoryManagerView({
           <button
             type="button"
             onClick={handleRequestSaveStore}
-            className="inline-flex min-h-[38px] items-center gap-1.5 self-start rounded-xl bg-[#1F5E3B] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#17472C] sm:self-auto"
+            className="inline-flex min-h-[40px] items-center gap-1.5 self-start rounded-xl bg-[#1F5E3B] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#17472C] sm:self-auto"
           >
             <Save className="h-3.5 w-3.5" />
             <span>Save Details</span>
@@ -674,7 +699,7 @@ export function InventoryManagerView({
               type="text"
               value={draftStore.storeName}
               onChange={(e) => setDraftStore((prev) => ({...prev, storeName: e.target.value}))}
-              className="w-full rounded-xl border border-[#DCE2D7] bg-[#F8F9F6] px-3.5 py-2.5 text-sm text-[#18221B] focus:border-[#1F5E3B] focus:bg-white focus:outline-none"
+              className="w-full rounded-xl border border-[#DCE2D7] bg-[#F8F9F6] px-3.5 py-2.5 text-base text-[#18221B] focus:border-[#1F5E3B] focus:bg-white focus:outline-none sm:text-sm"
             />
           </div>
           <div>
@@ -685,7 +710,7 @@ export function InventoryManagerView({
               type="text"
               value={draftStore.storeAddress}
               onChange={(e) => setDraftStore((prev) => ({...prev, storeAddress: e.target.value}))}
-              className="w-full rounded-xl border border-[#DCE2D7] bg-[#F8F9F6] px-3.5 py-2.5 text-sm text-[#18221B] focus:border-[#1F5E3B] focus:bg-white focus:outline-none"
+              className="w-full rounded-xl border border-[#DCE2D7] bg-[#F8F9F6] px-3.5 py-2.5 text-base text-[#18221B] focus:border-[#1F5E3B] focus:bg-white focus:outline-none sm:text-sm"
             />
           </div>
           <div>
@@ -696,14 +721,14 @@ export function InventoryManagerView({
               type="text"
               value={draftStore.storeContact}
               onChange={(e) => setDraftStore((prev) => ({...prev, storeContact: e.target.value}))}
-              className="w-full rounded-xl border border-[#DCE2D7] bg-[#F8F9F6] px-3.5 py-2.5 text-sm text-[#18221B] focus:border-[#1F5E3B] focus:bg-white focus:outline-none"
+              className="w-full rounded-xl border border-[#DCE2D7] bg-[#F8F9F6] px-3.5 py-2.5 text-base text-[#18221B] focus:border-[#1F5E3B] focus:bg-white focus:outline-none sm:text-sm"
             />
           </div>
         </div>
       </div>
 
       {/* Offline Backup & Restore Card */}
-      <div className="rounded-2xl border border-[#E2E6DC] bg-white p-6">
+      <div className="rounded-2xl border border-[#E2E6DC] bg-white p-4 sm:p-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div className="space-y-1">
             <h2 className="font-display text-lg font-bold text-[#18221B]">Backup &amp; Restore</h2>
@@ -775,7 +800,7 @@ export function InventoryManagerView({
 
       {/* Add New Item (Admin only) */}
       {canEditCatalog && (
-        <form onSubmit={handleAddProduct} className="space-y-5 rounded-2xl border border-[#E2E6DC] bg-white p-6">
+        <form onSubmit={handleAddProduct} className="space-y-5 rounded-2xl border border-[#E2E6DC] bg-white p-4 sm:p-6">
           <div className="flex flex-col justify-between gap-1 sm:flex-row sm:items-center">
             <h2 className="font-display text-lg font-bold text-[#18221B]">Add New Item</h2>
             <p className="text-xs text-[#5B685E]">
@@ -789,14 +814,14 @@ export function InventoryManagerView({
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               placeholder={`Name (${CATEGORY_PLACEHOLDERS[newCategory].name})`}
-              className="rounded-xl border border-[#DCE2D7] bg-[#F8F9F6] px-3.5 py-2.5 text-sm text-[#18221B] focus:border-[#1F5E3B] focus:bg-white focus:outline-none"
+              className="rounded-xl border border-[#DCE2D7] bg-[#F8F9F6] px-3.5 py-2.5 text-base text-[#18221B] focus:border-[#1F5E3B] focus:bg-white focus:outline-none sm:text-sm"
             />
             <input
               type="text"
               value={newEnglish}
               onChange={(e) => setNewEnglish(e.target.value)}
               placeholder={`Description (${CATEGORY_PLACEHOLDERS[newCategory].description})`}
-              className="rounded-xl border border-[#DCE2D7] bg-[#F8F9F6] px-3.5 py-2.5 text-sm text-[#18221B] focus:border-[#1F5E3B] focus:bg-white focus:outline-none"
+              className="rounded-xl border border-[#DCE2D7] bg-[#F8F9F6] px-3.5 py-2.5 text-base text-[#18221B] focus:border-[#1F5E3B] focus:bg-white focus:outline-none sm:text-sm"
             />
             <select
               value={newCategory}
@@ -806,7 +831,7 @@ export function InventoryManagerView({
                 setNewDefaultUnit(CATEGORY_UNIT_CONFIG[nextCat].defaultUnit);
               }}
               aria-label="Category"
-              className="rounded-xl border border-[#DCE2D7] bg-[#F8F9F6] px-3.5 py-2.5 text-sm font-medium text-[#18221B] focus:border-[#1F5E3B] focus:bg-white focus:outline-none"
+              className="rounded-xl border border-[#DCE2D7] bg-[#F8F9F6] px-3.5 py-2.5 text-base font-medium text-[#18221B] focus:border-[#1F5E3B] focus:bg-white focus:outline-none sm:text-sm"
             >
               {CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>
@@ -822,7 +847,7 @@ export function InventoryManagerView({
               }
               onChange={(e) => setNewDefaultUnit(e.target.value as PricingUnit)}
               aria-label="Default unit"
-              className="rounded-xl border border-[#DCE2D7] bg-[#F8F9F6] px-3.5 py-2.5 text-sm font-medium text-[#18221B] focus:border-[#1F5E3B] focus:bg-white focus:outline-none"
+              className="rounded-xl border border-[#DCE2D7] bg-[#F8F9F6] px-3.5 py-2.5 text-base font-medium text-[#18221B] focus:border-[#1F5E3B] focus:bg-white focus:outline-none sm:text-sm"
             >
               {newCategoryDefaultUnits.map((unit) => (
                 <option key={unit} value={unit}>
@@ -871,7 +896,7 @@ export function InventoryManagerView({
                         }
                         placeholder="0.00"
                         aria-label={`Retail price per ${getUnitLabel(unit)}`}
-                        className="w-full rounded-lg border border-[#DCE2D7] bg-[#F8F9F6] py-2 pr-3 pl-7 text-right font-mono text-sm font-semibold text-[#18221B] placeholder:font-normal placeholder:text-[#5B685E]/50 tabular-nums focus:border-[#1F5E3B] focus:bg-white focus:outline-none"
+                        className="w-full rounded-lg border border-[#DCE2D7] bg-[#F8F9F6] py-2 pr-3 pl-7 text-right font-mono text-base font-semibold text-[#18221B] placeholder:font-normal placeholder:text-[#5B685E]/50 tabular-nums focus:border-[#1F5E3B] focus:bg-white focus:outline-none sm:text-sm"
                       />
                     </div>
                   </label>
@@ -908,7 +933,7 @@ export function InventoryManagerView({
                           }
                           placeholder="0.00"
                           aria-label={`Wholesale price per ${getUnitLabel(unit)}`}
-                          className="w-full rounded-lg border border-[#DCE2D7] bg-[#F8F9F6] py-2 pr-3 pl-7 text-right font-mono text-sm font-semibold text-[#18221B] placeholder:font-normal placeholder:text-[#5B685E]/50 tabular-nums focus:border-[#1F5E3B] focus:bg-white focus:outline-none"
+                          className="w-full rounded-lg border border-[#DCE2D7] bg-[#F8F9F6] py-2 pr-3 pl-7 text-right font-mono text-base font-semibold text-[#18221B] placeholder:font-normal placeholder:text-[#5B685E]/50 tabular-nums focus:border-[#1F5E3B] focus:bg-white focus:outline-none sm:text-sm"
                         />
                       </div>
                     </label>
@@ -975,7 +1000,7 @@ export function InventoryManagerView({
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-sm">
+          <table className="w-full min-w-[560px] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-[#E2E6DC] bg-[#F8F9F6] text-xs font-semibold text-[#5B685E]">
                 <th className="px-5 py-3.5">Item</th>
@@ -1091,17 +1116,17 @@ export function InventoryManagerView({
       {/* Edit Item Modal (Admin only) */}
       {canEditCatalog && editDraft && editDraftRetail && editDraftWholesale && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#18221B]/50 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#18221B]/50 p-2.5 backdrop-blur-[2px] sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="edit-produce-modal-title"
         >
           <form
             onSubmit={handleRequestSaveEditModal}
-            className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#DCE2D7] bg-white shadow-2xl"
+            className="flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-[#DCE2D7] bg-white shadow-2xl"
           >
-            <div className="flex items-center justify-between border-b border-[#E2E6DC] px-6 py-4">
-              <div>
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#E2E6DC] px-4 py-3.5 sm:px-6 sm:py-4">
+              <div className="min-w-0">
                 <h2
                   id="edit-produce-modal-title"
                   className="font-display text-lg font-bold text-[#18221B]"
@@ -1116,13 +1141,13 @@ export function InventoryManagerView({
                 type="button"
                 onClick={() => setEditDraft(null)}
                 aria-label="Close"
-                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E2E6DC] bg-white text-[#5B685E] hover:bg-[#F8F9F6] hover:text-[#18221B]"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E2E6DC] bg-white text-[#5B685E] hover:bg-[#F8F9F6] hover:text-[#18221B]"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="space-y-4 p-6">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-6">
               {editError && (
                 <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800">
                   <AlertCircle className="h-4 w-4 shrink-0" />
@@ -1141,7 +1166,7 @@ export function InventoryManagerView({
                     onChange={(e) =>
                       setEditDraft((prev) => (prev ? {...prev, name: e.target.value} : prev))
                     }
-                    className="w-full rounded-xl border border-[#DCE2D7] bg-[#F8F9F6] px-3.5 py-2.5 text-sm font-semibold text-[#18221B] focus:border-[#1F5E3B] focus:bg-white focus:outline-none"
+                    className="w-full rounded-xl border border-[#DCE2D7] bg-[#F8F9F6] px-3.5 py-2.5 text-base font-semibold text-[#18221B] focus:border-[#1F5E3B] focus:bg-white focus:outline-none sm:text-sm"
                   />
                 </div>
 
@@ -1155,7 +1180,7 @@ export function InventoryManagerView({
                     onChange={(e) =>
                       setEditDraft((prev) => (prev ? {...prev, englishName: e.target.value} : prev))
                     }
-                    className="w-full rounded-xl border border-[#DCE2D7] bg-[#F8F9F6] px-3.5 py-2.5 text-sm text-[#18221B] focus:border-[#1F5E3B] focus:bg-white focus:outline-none"
+                    className="w-full rounded-xl border border-[#DCE2D7] bg-[#F8F9F6] px-3.5 py-2.5 text-base text-[#18221B] focus:border-[#1F5E3B] focus:bg-white focus:outline-none sm:text-sm"
                   />
                 </div>
               </div>
@@ -1177,7 +1202,7 @@ export function InventoryManagerView({
                           : prev
                       )
                     }
-                    className="w-full rounded-xl border border-[#DCE2D7] bg-[#F8F9F6] px-3.5 py-2.5 text-sm text-[#18221B] focus:border-[#1F5E3B] focus:bg-white focus:outline-none"
+                    className="w-full rounded-xl border border-[#DCE2D7] bg-[#F8F9F6] px-3.5 py-2.5 text-base text-[#18221B] focus:border-[#1F5E3B] focus:bg-white focus:outline-none sm:text-sm"
                   >
                     {CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
@@ -1197,7 +1222,7 @@ export function InventoryManagerView({
                     onChange={(e) =>
                       setEditDraft((prev) => (prev ? {...prev, origin: e.target.value} : prev))
                     }
-                    className="w-full rounded-xl border border-[#DCE2D7] bg-[#F8F9F6] px-3.5 py-2.5 text-sm text-[#18221B] focus:border-[#1F5E3B] focus:bg-white focus:outline-none"
+                    className="w-full rounded-xl border border-[#DCE2D7] bg-[#F8F9F6] px-3.5 py-2.5 text-base text-[#18221B] focus:border-[#1F5E3B] focus:bg-white focus:outline-none sm:text-sm"
                   />
                 </div>
               </div>
@@ -1214,7 +1239,7 @@ export function InventoryManagerView({
                   </p>
                   <div className="space-y-2.5">
                     {editRetailUnits.map((unit) => (
-                      <div key={unit} className="grid grid-cols-[88px_1fr] items-center gap-2.5">
+                      <div key={unit} className="grid grid-cols-[80px_1fr] items-center gap-2 sm:grid-cols-[88px_1fr] sm:gap-2.5">
                         <span className="text-xs font-semibold text-[#5B685E]">
                           Per {getUnitLabel(unit)}
                         </span>
@@ -1242,7 +1267,7 @@ export function InventoryManagerView({
                                   : prev
                               )
                             }
-                            className="w-full rounded-lg border border-[#DCE2D7] bg-[#F8F9F6] py-2 pr-2.5 pl-7 font-mono text-sm font-bold text-[#18221B] placeholder:font-sans placeholder:text-xs placeholder:font-normal placeholder:text-[#5B685E]/60 tabular-nums focus:border-[#1F5E3B] focus:bg-white focus:outline-none"
+                            className="w-full rounded-lg border border-[#DCE2D7] bg-[#F8F9F6] py-2 pr-2.5 pl-7 font-mono text-base font-bold text-[#18221B] placeholder:font-sans placeholder:text-xs placeholder:font-normal placeholder:text-[#5B685E]/60 tabular-nums focus:border-[#1F5E3B] focus:bg-white focus:outline-none sm:text-sm"
                           />
                         </div>
                       </div>
@@ -1257,7 +1282,7 @@ export function InventoryManagerView({
                     </p>
                     <div className="space-y-2.5">
                       {editWholesaleUnits.map((unit) => (
-                        <div key={unit} className="grid grid-cols-[88px_1fr] items-center gap-2.5">
+                        <div key={unit} className="grid grid-cols-[80px_1fr] items-center gap-2 sm:grid-cols-[88px_1fr] sm:gap-2.5">
                           <span className="text-xs font-semibold text-[#1F5E3B]">
                             Per {getUnitLabel(unit)}
                           </span>
@@ -1285,7 +1310,7 @@ export function InventoryManagerView({
                                     : prev
                                 )
                               }
-                              className="w-full rounded-lg border border-[#DCE2D7] bg-[#F8F9F6] py-2 pr-2.5 pl-7 font-mono text-sm font-bold text-[#1F5E3B] placeholder:font-sans placeholder:text-xs placeholder:font-normal placeholder:text-[#5B685E]/60 tabular-nums focus:border-[#1F5E3B] focus:bg-white focus:outline-none"
+                              className="w-full rounded-lg border border-[#DCE2D7] bg-[#F8F9F6] py-2 pr-2.5 pl-7 font-mono text-base font-bold text-[#1F5E3B] placeholder:font-sans placeholder:text-xs placeholder:font-normal placeholder:text-[#5B685E]/60 tabular-nums focus:border-[#1F5E3B] focus:bg-white focus:outline-none sm:text-sm"
                             />
                           </div>
                         </div>
@@ -1364,17 +1389,17 @@ export function InventoryManagerView({
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-3 border-t border-[#E2E6DC] bg-[#F8F9F6] px-6 py-4">
+            <div className="flex shrink-0 flex-col-reverse items-stretch justify-end gap-2 border-t border-[#E2E6DC] bg-[#F8F9F6] px-4 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:gap-3 sm:px-6 sm:py-4">
               <button
                 type="button"
                 onClick={() => setEditDraft(null)}
-                className="min-h-[42px] rounded-xl border border-[#DCE2D7] bg-white px-4 py-2 text-xs font-semibold text-[#5B685E] transition-colors hover:bg-[#EFF2EC] hover:text-[#18221B]"
+                className="min-h-[42px] w-full rounded-xl border border-[#DCE2D7] bg-white px-4 py-2 text-xs font-semibold text-[#5B685E] transition-colors hover:bg-[#EFF2EC] hover:text-[#18221B] sm:w-auto"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#1F5E3B] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#17472C]"
+                className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-[#1F5E3B] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#17472C] sm:w-auto"
               >
                 <Save className="h-4 w-4" />
                 <span>Save Changes</span>

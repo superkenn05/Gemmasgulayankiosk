@@ -200,8 +200,14 @@ function normalizeCatalogItems(
             : (template?.pricePerContainer ?? null),
         pricePerPack:
           'pricePerPack' in raw ? (raw.pricePerPack ?? null) : (template?.pricePerPack ?? null),
+        pricePerBal:
+          'pricePerBal' in raw ? (raw.pricePerBal ?? null) : (template?.pricePerBal ?? null),
         pricePerSack:
           'pricePerSack' in raw ? (raw.pricePerSack ?? null) : (template?.pricePerSack ?? null),
+        pricePerFiveKiloSack:
+          'pricePerFiveKiloSack' in raw
+            ? (raw.pricePerFiveKiloSack ?? null)
+            : (template?.pricePerFiveKiloSack ?? null),
         wholesalePricePerKg: hasWholesaleFields
           ? (raw.wholesalePricePerKg ?? null)
           : (template?.wholesalePricePerKg ?? null),
@@ -245,10 +251,18 @@ function normalizeCatalogItems(
           'wholesalePricePerPack' in raw
             ? (raw.wholesalePricePerPack ?? null)
             : (template?.wholesalePricePerPack ?? null),
+        wholesalePricePerBal:
+          'wholesalePricePerBal' in raw
+            ? (raw.wholesalePricePerBal ?? null)
+            : (template?.wholesalePricePerBal ?? null),
         wholesalePricePerSack:
           'wholesalePricePerSack' in raw
             ? (raw.wholesalePricePerSack ?? null)
             : (template?.wholesalePricePerSack ?? null),
+        wholesalePricePerFiveKiloSack:
+          'wholesalePricePerFiveKiloSack' in raw
+            ? (raw.wholesalePricePerFiveKiloSack ?? null)
+            : (template?.wholesalePricePerFiveKiloSack ?? null),
         defaultUnit: raw.defaultUnit ?? template?.defaultUnit ?? 'kg',
         imageUrl: raw.imageUrl || template?.imageUrl,
         inStock: raw.inStock ?? true,
@@ -276,7 +290,9 @@ function normalizeCatalogItems(
         pricePerHalfGallon: template?.pricePerHalfGallon ?? null,
         pricePerContainer: template?.pricePerContainer ?? null,
         pricePerPack: template?.pricePerPack ?? null,
+        pricePerBal: template?.pricePerBal ?? null,
         pricePerSack: template?.pricePerSack ?? null,
+        pricePerFiveKiloSack: template?.pricePerFiveKiloSack ?? null,
         wholesalePricePerKg: template?.wholesalePricePerKg ?? null,
         wholesalePricePerBandil: template?.wholesalePricePerBandil ?? null,
         wholesalePricePerTali: template?.wholesalePricePerTali ?? null,
@@ -289,7 +305,9 @@ function normalizeCatalogItems(
         wholesalePricePerHalfGallon: template?.wholesalePricePerHalfGallon ?? null,
         wholesalePricePerContainer: template?.wholesalePricePerContainer ?? null,
         wholesalePricePerPack: template?.wholesalePricePerPack ?? null,
+        wholesalePricePerBal: template?.wholesalePricePerBal ?? null,
         wholesalePricePerSack: template?.wholesalePricePerSack ?? null,
+        wholesalePricePerFiveKiloSack: template?.wholesalePricePerFiveKiloSack ?? null,
         defaultUnit: wasKg ? 'kg' : 'bandil',
         inStock: raw.inStock ?? true,
         englishName: raw.englishName ?? '',
@@ -1092,7 +1110,7 @@ export default function App() {
 
   const renderCartContent = (onCloseMobile?: () => void) => (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex shrink-0 items-center justify-between border-b border-[#E2E6DC] px-5 py-4">
+      <div className="flex shrink-0 items-center justify-between border-b border-[#E2E6DC] px-4 py-3.5 sm:px-5 sm:py-4">
         <div className="flex items-center gap-2.5">
           <ShoppingBasket className="h-5 w-5 text-[#1F5E3B]" />
           <h2 className="font-display text-lg font-bold text-[#18221B]">Customer Basket</h2>
@@ -1127,7 +1145,7 @@ export default function App() {
       {/* Unified Scrollable Basket Items + Checkout Options */}
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         {/* Cart Items List */}
-        <div className="px-5 py-4">
+        <div className="px-4 py-4 sm:px-5">
           {cart.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-6 text-center">
               <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-[#F1F3EE] text-[#5B685E]">
@@ -1214,7 +1232,7 @@ export default function App() {
         </div>
 
         {/* Scrollable Checkout Options */}
-        <div className="space-y-3.5 border-t border-[#E2E6DC] bg-[#F8F9F6] px-5 py-4">
+        <div className="space-y-3.5 border-t border-[#E2E6DC] bg-[#F8F9F6] px-4 py-4 sm:px-5">
           {/* Customer Tier: Retail vs Wholesale */}
         <div>
           <p className="mb-1 text-[11px] font-semibold text-[#5B685E]">Customer Price Tier</p>
@@ -1226,7 +1244,7 @@ export default function App() {
                   key={tier}
                   type="button"
                   onClick={() => handleSwitchCustomerType(tier)}
-                  className={`min-h-[34px] rounded-lg px-2 text-xs font-semibold whitespace-nowrap transition-colors ${
+                  className={`min-h-[38px] rounded-lg px-2 text-xs font-semibold whitespace-nowrap transition-colors sm:min-h-[34px] ${
                     active
                       ? tier === 'wholesale'
                         ? 'bg-white text-[#1F5E3B] shadow-xs'
@@ -1242,7 +1260,7 @@ export default function App() {
         </div>
 
         {/* Customer Name & Discount */}
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-[11px] font-semibold text-[#5B685E]">
               Customer Name
@@ -1263,7 +1281,7 @@ export default function App() {
                 setIncludeExistingBalance(hasMatch);
               }}
               placeholder="e.g. Maria Santos"
-              className="w-full rounded-lg border border-[#DCE2D7] bg-white px-2.5 py-2 text-xs text-[#18221B] placeholder:text-[#5B685E]/60 focus:border-[#1F5E3B] focus:outline-none"
+              className="w-full rounded-lg border border-[#DCE2D7] bg-white px-2.5 py-2 text-base text-[#18221B] placeholder:text-[#5B685E]/60 focus:border-[#1F5E3B] focus:outline-none sm:text-xs"
             />
             {customersWithBalances.length > 0 && (
               <datalist id="customer-balance-suggestions">
@@ -1282,7 +1300,7 @@ export default function App() {
             <select
               value={discountRate}
               onChange={(e) => setDiscountRate(parseFloat(e.target.value))}
-              className="w-full rounded-lg border border-[#DCE2D7] bg-white px-2.5 py-2 text-xs font-medium text-[#18221B] focus:border-[#1F5E3B] focus:outline-none"
+              className="w-full rounded-lg border border-[#DCE2D7] bg-white px-2.5 py-2 text-base font-medium text-[#18221B] focus:border-[#1F5E3B] focus:outline-none sm:text-xs"
             >
               <option value={0}>None (0%)</option>
               <option value={0.05}>Regular (5%)</option>
@@ -1370,7 +1388,7 @@ export default function App() {
                   onChange={(e) => setManualPrevBalanceStr(e.target.value)}
                   placeholder="0"
                   aria-label="Manual previous balance"
-                  className="w-full rounded-lg border border-[#DCE2D7] bg-white py-1 pr-2.5 pl-6 text-right font-mono text-xs font-semibold text-[#18221B] tabular-nums focus:border-[#1F5E3B] focus:outline-none"
+                  className="w-full rounded-lg border border-[#DCE2D7] bg-white py-1 pr-2.5 pl-6 text-right font-mono text-base font-semibold text-[#18221B] tabular-nums focus:border-[#1F5E3B] focus:outline-none sm:text-xs"
                 />
               </div>
             )}
@@ -1447,7 +1465,7 @@ export default function App() {
                   value={cashTenderedStr}
                   onChange={(e) => setCashTenderedStr(e.target.value)}
                   placeholder={totalWithBalance.toFixed(0)}
-                  className="w-full rounded-lg border border-[#DCE2D7] bg-[#F8F9F6] py-1.5 pr-2.5 pl-6 text-right font-mono text-xs font-semibold text-[#18221B] tabular-nums focus:border-[#1F5E3B] focus:bg-white focus:outline-none"
+                  className="w-full rounded-lg border border-[#DCE2D7] bg-[#F8F9F6] py-1.5 pr-2.5 pl-6 text-right font-mono text-base font-semibold text-[#18221B] tabular-nums focus:border-[#1F5E3B] focus:bg-white focus:outline-none sm:text-xs"
                 />
               </div>
             </div>
@@ -1515,7 +1533,7 @@ export default function App() {
                   onFocus={(e) => e.target.select()}
                   onChange={(e) => setPartialPaidStr(e.target.value)}
                   placeholder="0"
-                  className="w-full rounded-lg border border-[#DCE2D7] bg-[#F8F9F6] py-1.5 pr-2.5 pl-6 text-right font-mono text-xs font-semibold text-[#18221B] tabular-nums focus:border-[#1F5E3B] focus:bg-white focus:outline-none"
+                  className="w-full rounded-lg border border-[#DCE2D7] bg-[#F8F9F6] py-1.5 pr-2.5 pl-6 text-right font-mono text-base font-semibold text-[#18221B] tabular-nums focus:border-[#1F5E3B] focus:bg-white focus:outline-none sm:text-xs"
                 />
               </div>
             </div>
@@ -1559,7 +1577,7 @@ export default function App() {
       </div>
 
       {/* Pinned Checkout Summary & Primary CTA Footer */}
-      <div className="shrink-0 space-y-3 border-t border-[#E2E6DC] bg-[#F8F9F6] px-5 py-3.5">
+      <div className="shrink-0 space-y-3 border-t border-[#E2E6DC] bg-[#F8F9F6] px-4 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:px-5">
         {/* Totals */}
         <div className="space-y-1 text-sm">
           {discountAmount > 0 && (
@@ -1603,12 +1621,12 @@ export default function App() {
     <div className="min-h-screen bg-[#F8F9F6] text-[#18221B]">
       {/* 3-Zone Top Navigation Bar */}
       <header className="sticky top-0 z-30 border-b border-[#E2E6DC] bg-white/95 backdrop-blur-xs">
-        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-8 px-4 py-3.5 sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-3.5 py-2.5 sm:gap-8 sm:px-6 sm:py-3.5 lg:px-8">
           {/* Zone 1: Single-element brand wordmark */}
           <button
             type="button"
             onClick={() => setActiveTab('kiosk')}
-            className="font-display text-xl font-bold tracking-tight whitespace-nowrap text-[#18221B] shrink-0"
+            className="min-w-0 max-w-[205px] truncate font-display text-lg font-bold tracking-tight whitespace-nowrap text-[#18221B] sm:max-w-none sm:shrink-0 sm:text-xl"
           >
             {storeSettings.storeName}
           </button>
@@ -1649,7 +1667,7 @@ export default function App() {
                   setMobileCartOpen(true);
                 }
               }}
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-[#1F5E3B] px-4 py-2 text-xs font-semibold whitespace-nowrap shrink-0 text-white transition-colors hover:bg-[#17472C]"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#1F5E3B] px-3.5 py-2 text-xs font-semibold whitespace-nowrap shrink-0 text-white transition-colors hover:bg-[#17472C] sm:gap-2 sm:px-4"
             >
               <ShoppingBasket className="h-4 w-4" />
               <span>Basket ({cart.length})</span>
@@ -1658,7 +1676,7 @@ export default function App() {
         </div>
 
         {/* Mobile Nav Strip */}
-        <div className="flex items-center gap-4 overflow-x-auto border-t border-[#E2E6DC] px-4 py-2 md:hidden">
+        <div className="no-scrollbar flex items-center gap-6 overflow-x-auto border-t border-[#E2E6DC] px-4 md:hidden">
           {[
             {id: 'kiosk', label: 'Kiosk'},
             {id: 'resibo', label: 'Receipts'},
@@ -1670,8 +1688,10 @@ export default function App() {
                 key={nav.id}
                 type="button"
                 onClick={() => setActiveTab(nav.id as AppTab)}
-                className={`py-1 text-xs font-semibold whitespace-nowrap shrink-0 ${
-                  active ? 'text-[#1F5E3B] underline underline-offset-4' : 'text-[#5B685E]'
+                className={`min-h-[40px] border-b-2 py-2 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                  active
+                    ? 'border-[#1F5E3B] text-[#1F5E3B]'
+                    : 'border-transparent text-[#5B685E]'
                 }`}
               >
                 {nav.label}
@@ -1694,9 +1714,9 @@ export default function App() {
       {activeTab === 'kiosk' && hasSelectedTier && (
         <main className="mx-auto grid max-w-[1440px] grid-cols-1 lg:grid-cols-[1fr_390px] xl:grid-cols-[1fr_410px]">
           {/* Left: Produce Catalog */}
-          <div className="px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          <div className="px-3 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
             {/* Compact Kiosk Intro & Filter Toolbar */}
-            <div className="mb-6 flex flex-col gap-4 border-b border-[#E2E6DC] pb-6">
+            <div className="mb-4 flex flex-col gap-4 border-b border-[#E2E6DC] pb-4 sm:mb-6 sm:pb-6">
               <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                 <div>
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium text-[#5B685E]">
@@ -1744,7 +1764,7 @@ export default function App() {
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Search (e.g. Kamatis, White Egg, Palm Oil)..."
-                      className="min-h-[42px] w-full rounded-xl border border-[#DCE2D7] bg-white py-2 pr-9 pl-10 text-sm text-[#18221B] placeholder:text-[#5B685E]/70 focus:border-[#1F5E3B] focus:outline-none"
+                      className="min-h-[42px] w-full rounded-xl border border-[#DCE2D7] bg-white py-2 pr-9 pl-10 text-base text-[#18221B] placeholder:text-[#5B685E]/70 focus:border-[#1F5E3B] focus:outline-none sm:text-sm"
                     />
                     {searchQuery && (
                       <button
@@ -1762,7 +1782,7 @@ export default function App() {
 
               {/* Category Filter Tabs & Customer Price Tier */}
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                <div className="flex flex-wrap items-center gap-1.5 rounded-xl bg-[#EAEEDE] p-1 self-start">
+                <div className="no-scrollbar flex w-full flex-nowrap items-center gap-1.5 overflow-x-auto rounded-xl bg-[#EAEEDE] p-1 sm:w-auto sm:flex-wrap sm:overflow-visible">
                   {CATEGORIES.map((category) => {
                     const isActive = selectedCategory === category;
                     return (
@@ -1783,35 +1803,37 @@ export default function App() {
                 </div>
 
                 {/* Retail vs Wholesale Toggle */}
-                <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-                  <span className="text-xs font-semibold text-[#5B685E] whitespace-nowrap">
-                    Customer Type
-                  </span>
-                  <div className="flex items-center gap-1 rounded-xl bg-[#EAEEDE] p-1">
-                    {(['retail', 'wholesale'] as CustomerType[]).map((tier) => {
-                      const active = customerType === tier;
-                      return (
-                        <button
-                          key={tier}
-                          type="button"
-                          onClick={() => handleSwitchCustomerType(tier)}
-                          className={`min-h-[36px] rounded-lg px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                            active
-                              ? tier === 'wholesale'
-                                ? 'bg-[#1F5E3B] text-white shadow-xs'
-                                : 'bg-white text-[#18221B] shadow-xs'
-                              : 'text-[#5B685E] hover:text-[#18221B]'
-                          }`}
-                        >
-                          {getCustomerTypeLabel(tier)}
-                        </button>
-                      );
-                    })}
+                <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-start">
+                  <div className="flex items-center gap-2">
+                    <span className="hidden text-xs font-semibold text-[#5B685E] whitespace-nowrap sm:inline">
+                      Customer Type
+                    </span>
+                    <div className="flex items-center gap-1 rounded-xl bg-[#EAEEDE] p-1">
+                      {(['retail', 'wholesale'] as CustomerType[]).map((tier) => {
+                        const active = customerType === tier;
+                        return (
+                          <button
+                            key={tier}
+                            type="button"
+                            onClick={() => handleSwitchCustomerType(tier)}
+                            className={`min-h-[38px] rounded-lg px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors sm:min-h-[36px] ${
+                              active
+                                ? tier === 'wholesale'
+                                  ? 'bg-[#1F5E3B] text-white shadow-xs'
+                                  : 'bg-white text-[#18221B] shadow-xs'
+                                : 'text-[#5B685E] hover:text-[#18221B]'
+                            }`}
+                          >
+                            {getCustomerTypeLabel(tier)}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => setHasSelectedTier(false)}
-                    className="text-xs font-semibold text-[#1F5E3B] hover:underline whitespace-nowrap"
+                    className="min-h-[38px] text-xs font-semibold text-[#1F5E3B] hover:underline whitespace-nowrap"
                   >
                     Switch screen
                   </button>
@@ -1830,7 +1852,7 @@ export default function App() {
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3">
                 {filteredProduce.map((item) => {
                   const availableUnits = getAvailableUnits(item, customerType);
                   const activeUnit = getActiveUnitForItem(item);
@@ -1868,9 +1890,14 @@ export default function App() {
                           artworkId={item.artworkId}
                           className="h-full w-full"
                         />
+                        {cartSummary && item.inStock && (
+                          <span className="absolute top-2 right-2 max-w-[85%] truncate rounded-md bg-[#1F5E3B] px-1.5 py-0.5 font-mono text-[10px] font-bold text-white shadow-xs tabular-nums sm:hidden">
+                            {cartSummary}
+                          </span>
+                        )}
                         {!item.inStock && (
                           <div className="absolute inset-0 flex items-center justify-center bg-[#18221B]/55">
-                            <span className="rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-[#18221B]">
+                            <span className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-[#18221B] sm:px-3 sm:py-1.5 sm:text-xs">
                               Out of Stock
                             </span>
                           </div>
@@ -1878,29 +1905,36 @@ export default function App() {
                       </button>
 
                       {/* Card Body */}
-                      <div className="flex flex-1 flex-col justify-between p-4">
-                        <div>
-                          <p className="text-xs text-[#5B685E]">
+                      <div className="flex flex-1 flex-col justify-between p-2.5 sm:p-4">
+                        <button
+                          type="button"
+                          disabled={!item.inStock}
+                          onClick={() => setWeightModalState({item, initialUnit: activeUnit})}
+                          className="w-full text-left focus-visible:outline-none disabled:cursor-default"
+                        >
+                          <p className="hidden text-xs text-[#5B685E] sm:block">
                             {getCategoryLabel(item.category)} · {item.origin}
                             {customerType === 'wholesale' ? ' · Wholesale' : ''}
                           </p>
-                          <div className="mt-1 flex items-baseline justify-between gap-2">
-                            <h2 className="font-display text-lg font-bold text-[#18221B]">
+                          <div className="flex items-baseline justify-between gap-2 sm:mt-1">
+                            <h2 className="line-clamp-2 font-display text-sm leading-tight font-bold text-[#18221B] sm:text-lg sm:leading-snug">
                               {item.name}
                             </h2>
                             {cartSummary && (
-                              <span className="font-mono text-xs font-semibold text-[#1F5E3B] tabular-nums">
+                              <span className="hidden font-mono text-xs font-semibold text-[#1F5E3B] tabular-nums sm:inline">
                                 {cartSummary} in basket
                               </span>
                             )}
                           </div>
-                          <p className="text-xs text-[#5B685E]">{item.englishName}</p>
-                        </div>
+                          <p className="mt-0.5 truncate text-[11px] text-[#5B685E] sm:mt-0 sm:text-xs">
+                            {item.englishName}
+                          </p>
+                        </button>
 
-                        <div className="mt-4 space-y-3 border-t border-[#E2E6DC] pt-3">
-                          {/* Unit Switcher: shows only configured units for this specific item */}
+                        <div className="mt-2.5 space-y-2 border-t border-[#E2E6DC] pt-2 sm:mt-4 sm:space-y-3 sm:pt-3">
+                          {/* Unit Switcher: shown inline on tablet/desktop; on phone tap card to pick unit/weight */}
                           {availableUnits.length > 1 && (
-                            <div className="flex flex-wrap gap-1 rounded-lg bg-[#EAEEDE] p-1">
+                            <div className="hidden flex-wrap gap-1 rounded-lg bg-[#EAEEDE] p-1 sm:flex">
                               {availableUnits.map((unit) => {
                                 const unitPrice = getPriceForUnit(item, unit, customerType) ?? 0;
                                 const isActive = activeUnit === unit;
@@ -1926,23 +1960,47 @@ export default function App() {
                             </div>
                           )}
 
-                          <div className="flex items-center justify-between gap-2">
-                            <div>
+                          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+                            <div className="min-w-0">
                               <p
-                                className={`font-mono text-sm font-bold tabular-nums ${
+                                className={`truncate font-mono text-xs font-bold leading-tight tabular-nums sm:text-sm ${
                                   customerType === 'wholesale' ? 'text-[#1F5E3B]' : 'text-[#18221B]'
                                 }`}
                               >
                                 {formatUnitPrice(activePrice, activeUnit)}
                               </p>
                               {showRetailStrikethrough && (
-                                <p className="font-mono text-[11px] text-[#5B685E] line-through tabular-nums">
+                                <p className="font-mono text-[10px] text-[#5B685E] line-through tabular-nums sm:text-[11px]">
                                   Retail {formatPeso(retailReferencePrice)}
                                 </p>
                               )}
                             </div>
 
-                            <div className="flex items-center gap-1.5">
+                            {/* Phone actions: compact Scale icon + flex-1 quick add */}
+                            <div className="flex items-center gap-1.5 sm:hidden">
+                              <button
+                                type="button"
+                                disabled={!item.inStock}
+                                onClick={() => setWeightModalState({item, initialUnit: activeUnit})}
+                                aria-label={`Select exact weight or unit for ${item.name}`}
+                                className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl border border-[#DCE2D7] bg-[#F8F9F6] text-[#5B685E] transition-colors hover:bg-[#EFF2EC] disabled:cursor-not-allowed disabled:opacity-50"
+                              >
+                                <Scale className="h-4 w-4" />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={!item.inStock}
+                                onClick={() => addToCart(item, activeUnit, quickQty)}
+                                aria-label={`Add ${getQuickAddLabel(activeUnit)} of ${item.name}`}
+                                className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1 rounded-xl bg-[#1F5E3B] px-2 py-1.5 text-xs font-semibold whitespace-nowrap text-white transition-colors hover:bg-[#17472C] disabled:cursor-not-allowed disabled:bg-[#B8C4BA]"
+                              >
+                                <Plus className="h-3.5 w-3.5 shrink-0" />
+                                <span className="truncate">{getQuickAddLabel(activeUnit)}</span>
+                              </button>
+                            </div>
+
+                            {/* Tablet / Desktop actions */}
+                            <div className="hidden shrink-0 items-center gap-1.5 sm:flex">
                               <button
                                 type="button"
                                 disabled={!item.inStock}
@@ -1975,7 +2033,7 @@ export default function App() {
           </div>
 
           {/* Right: Desktop Sticky Checkout Panel */}
-          <aside className="hidden border-l border-[#E2E6DC] bg-white lg:sticky lg:top-[69px] lg:flex lg:h-[calc(100vh-69px)] lg:flex-col lg:overflow-hidden">
+          <aside className="hidden border-l border-[#E2E6DC] bg-white lg:sticky lg:top-[69px] lg:flex lg:h-[calc(100dvh-69px)] lg:flex-col lg:overflow-hidden">
             {renderCartContent()}
           </aside>
         </main>
@@ -2136,7 +2194,7 @@ export default function App() {
           role="dialog"
           aria-modal="true"
         >
-          <div className="relative flex h-full min-h-0 w-full max-w-md flex-col overflow-hidden bg-white shadow-2xl">
+          <div className="relative flex h-[100dvh] max-h-[100dvh] min-h-0 w-full max-w-full flex-col overflow-hidden bg-white shadow-2xl sm:max-w-md">
             {renderCartContent(() => setMobileCartOpen(false))}
           </div>
         </div>

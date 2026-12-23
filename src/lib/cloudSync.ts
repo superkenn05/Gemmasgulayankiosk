@@ -38,7 +38,9 @@ const VALID_UNITS = new Set([
   'half_gallon',
   'container',
   'pack',
+  'bal',
   'sack',
+  'five_kilo_sack',
 ]);
 const VALID_PAYMENT_METHODS = new Set<PaymentMethod>(['Cash', 'GCash', 'Maya']);
 
@@ -142,7 +144,9 @@ export function buildSharedCatalogItemPayload(
     pricePerHalfGallon: cleanOptionalNum(item.pricePerHalfGallon),
     pricePerContainer: cleanOptionalNum(item.pricePerContainer),
     pricePerPack: cleanOptionalNum(item.pricePerPack),
+    pricePerBal: cleanOptionalNum(item.pricePerBal),
     pricePerSack: cleanOptionalNum(item.pricePerSack),
+    pricePerFiveKiloSack: cleanOptionalNum(item.pricePerFiveKiloSack),
     wholesalePricePerKg: cleanOptionalNum(item.wholesalePricePerKg),
     wholesalePricePerBandil: cleanOptionalNum(item.wholesalePricePerBandil),
     wholesalePricePerTali: cleanOptionalNum(item.wholesalePricePerTali),
@@ -155,7 +159,9 @@ export function buildSharedCatalogItemPayload(
     wholesalePricePerHalfGallon: cleanOptionalNum(item.wholesalePricePerHalfGallon),
     wholesalePricePerContainer: cleanOptionalNum(item.wholesalePricePerContainer),
     wholesalePricePerPack: cleanOptionalNum(item.wholesalePricePerPack),
+    wholesalePricePerBal: cleanOptionalNum(item.wholesalePricePerBal),
     wholesalePricePerSack: cleanOptionalNum(item.wholesalePricePerSack),
+    wholesalePricePerFiveKiloSack: cleanOptionalNum(item.wholesalePricePerFiveKiloSack),
     imageUrl:
       typeof item.imageUrl === 'string' && !item.imageUrl.startsWith('data:')
         ? clampStr(item.imageUrl, 300)
@@ -465,6 +471,7 @@ export async function syncPublishSharedCatalog(
   catalog: ProduceItem[],
   currentSharedCatalog: ProduceItem[]
 ): Promise<void> {
+  const existingIds = new Set(currentSharedCatalog.map((d) => sanitizeDocId(d.id, 'item', 128)));
   const nextIds = new Set(catalog.map((d) => sanitizeDocId(d.id, 'item', 128)));
   const ops: Array<(batch: ReturnType<typeof writeBatch>) => void> = [];
 
@@ -476,9 +483,15 @@ export async function syncPublishSharedCatalog(
   }
   for (const item of catalog) {
     const safeId = sanitizeDocId(item.id, 'item', 128);
-    ops.push((b) =>
-      b.set(sharedCatalogDocRef(safeId), buildSharedCatalogItemPayload(uid, item, true))
-    );
+    if (existingIds.has(safeId)) {
+      const full = buildSharedCatalogItemPayload(uid, item, false);
+      const {catalogScope: _s, id: _i, ...updateFields} = full;
+      ops.push((b) => b.update(sharedCatalogDocRef(safeId), updateFields));
+    } else {
+      ops.push((b) =>
+        b.set(sharedCatalogDocRef(safeId), buildSharedCatalogItemPayload(uid, item, true))
+      );
+    }
   }
   await commitOpsInChunks(ops, 'catalog');
 }

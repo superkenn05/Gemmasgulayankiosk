@@ -1,4 +1,3 @@
-import {useState} from 'react';
 import {ArrowRight, Boxes, ShoppingBag} from 'lucide-react';
 import {CustomerType} from '../types/kiosk';
 
@@ -9,49 +8,6 @@ interface CustomerTypeSelectorViewProps {
   onSelect: (tier: CustomerType) => void;
 }
 
-const RETAIL_IMAGE_SRC = '/src/assets/images/tier_retail_basket_1797933948646.jpg';
-const WHOLESALE_IMAGE_SRC = '/src/assets/images/tier_wholesale_crates_1797933948066.jpg';
-
-function TierPhoto({
-  src,
-  alt,
-  variant,
-}: {
-  src: string;
-  alt: string;
-  variant: CustomerType;
-}) {
-  const [failed, setFailed] = useState(false);
-
-  if (failed) {
-    return (
-      <div
-        className={`flex h-full w-full items-center justify-center ${
-          variant === 'wholesale'
-            ? 'bg-gradient-to-br from-[#1F5E3B]/15 via-[#E8EFE9] to-[#DCE6DC]'
-            : 'bg-gradient-to-br from-[#F3F4EF] via-[#ECEEE7] to-[#E2E6DC]'
-        }`}
-      >
-        {variant === 'wholesale' ? (
-          <Boxes className="h-14 w-14 stroke-[1.5] text-[#1F5E3B]/70" />
-        ) : (
-          <ShoppingBag className="h-14 w-14 stroke-[1.5] text-[#18221B]/55" />
-        )}
-      </div>
-    );
-  }
-
-  return (
-    <img
-      src={src}
-      alt={alt}
-      referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
-      className="h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03] motion-reduce:transition-none"
-    />
-  );
-}
-
 export function CustomerTypeSelectorView({
   storeAddress,
   retailItemCount,
@@ -59,112 +15,65 @@ export function CustomerTypeSelectorView({
   onSelect,
 }: CustomerTypeSelectorViewProps) {
   return (
-    <main className="mx-auto flex min-h-[calc(100vh-76px)] max-w-5xl flex-col justify-center px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
-      <div className="mx-auto max-w-2xl text-center">
+    <main className="mx-auto flex min-h-[calc(100dvh-108px)] max-w-2xl flex-col justify-center px-4 py-8 sm:min-h-[calc(100dvh-76px)] sm:px-6 sm:py-12">
+      <div className="text-center">
         {storeAddress && (
           <p className="text-xs font-medium text-[#5B685E]">{storeAddress}</p>
         )}
-        <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-balance text-[#18221B] sm:text-5xl">
+        <h1 className="mt-1.5 font-display text-2xl font-bold tracking-tight text-balance text-[#18221B] sm:text-4xl">
           Retail or Wholesale?
         </h1>
-        <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-[#5B685E] sm:text-base">
-          Choose the order type first so the kiosk shows the exact available items, units, and prices.
-        </p>
       </div>
 
-      <div className="mt-9 grid grid-cols-1 items-stretch gap-6 md:grid-cols-2 lg:mt-11 lg:gap-8">
-        {/* Retail Card */}
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-4">
+        {/* Retail */}
         <button
           type="button"
           onClick={() => onSelect('retail')}
-          className="group flex flex-col overflow-hidden rounded-3xl border border-[#DCE2D7] bg-white text-left transition-all duration-200 hover:-translate-y-1 hover:border-[#1F5E3B]/60 hover:shadow-xl focus-visible:ring-2 focus-visible:ring-[#1F5E3B] focus-visible:ring-offset-2 focus-visible:outline-none motion-reduce:transition-none"
+          className="group flex flex-col justify-between rounded-2xl border border-[#1F5E3B] bg-[#1F5E3B] p-4 text-left text-white transition-all duration-150 hover:-translate-y-0.5 hover:bg-[#17472C] focus-visible:ring-2 focus-visible:ring-[#1F5E3B] focus-visible:ring-offset-2 focus-visible:outline-none motion-reduce:transition-none sm:p-6"
         >
-          <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#EFF2EC]">
-            <TierPhoto
-              src={RETAIL_IMAGE_SRC}
-              alt="Woven market basket filled with everyday household produce, eggs, and cooking oil"
-              variant="retail"
-            />
+          <div>
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white sm:h-11 sm:w-11">
+              <ShoppingBag className="h-5 w-5 stroke-[1.9]" />
+            </div>
+            <h2 className="mt-4 font-display text-lg font-bold tracking-tight text-white sm:mt-5 sm:text-2xl">
+              Retail
+            </h2>
+            <p className="mt-1 text-xs leading-snug text-white/80 tabular-nums sm:text-sm">
+              Regular prices · {retailItemCount} items
+            </p>
           </div>
 
-          <div className="flex flex-1 flex-col justify-between p-6 sm:p-8">
-            <div>
-              <div className="flex items-center gap-2 text-xs font-medium text-[#5B685E] tabular-nums">
-                <span>Walk-in &amp; Everyday</span>
-                <span aria-hidden="true">·</span>
-                <span>{retailItemCount} items available</span>
-              </div>
-
-              <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-[#18221B] sm:text-3xl">
-                Retail
-              </h2>
-
-              <p className="mt-2 text-sm leading-relaxed text-[#5B685E]">
-                Regular market prices for household shopping, daily cooking, and smaller quantities.
-              </p>
-
-              <div className="mt-5 border-t border-[#E2E6DC] pt-4 text-xs text-[#5B685E]">
-                <span className="font-semibold text-[#18221B]">Units</span>
-                <span aria-hidden="true" className="mx-2">·</span>
-                <span>Kilo, Piece, Tali, Bottle, Pack, Sack</span>
-              </div>
-            </div>
-
-            <div className="mt-7 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border border-[#DCE2D7] bg-[#F8F9F6] px-5 py-3 text-sm font-semibold text-[#18221B] transition-colors duration-200 group-hover:border-[#1F5E3B] group-hover:bg-[#1F5E3B] group-hover:text-white">
-              <span>Start Retail Order</span>
-              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
-            </div>
+          <div className="mt-5 flex items-center justify-between border-t border-white/20 pt-3 text-xs font-semibold text-white sm:mt-6 sm:pt-4 sm:text-sm">
+            <span>Continue</span>
+            <ArrowRight className="h-4 w-4 shrink-0 transition-transform duration-150 group-hover:translate-x-1" />
           </div>
         </button>
 
-        {/* Wholesale Card */}
+        {/* Wholesale */}
         <button
           type="button"
           onClick={() => onSelect('wholesale')}
-          className="group flex flex-col overflow-hidden rounded-3xl border border-[#1F5E3B]/30 bg-white text-left transition-all duration-200 hover:-translate-y-1 hover:border-[#1F5E3B] hover:shadow-xl focus-visible:ring-2 focus-visible:ring-[#1F5E3B] focus-visible:ring-offset-2 focus-visible:outline-none motion-reduce:transition-none"
+          className="group flex flex-col justify-between rounded-2xl border border-[#DCE2D7] bg-white p-4 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#1F5E3B] focus-visible:ring-2 focus-visible:ring-[#1F5E3B] focus-visible:ring-offset-2 focus-visible:outline-none motion-reduce:transition-none sm:p-6"
         >
-          <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#E8EFE9]">
-            <TierPhoto
-              src={WHOLESALE_IMAGE_SRC}
-              alt="Wooden market crates with bulk vegetables, stacked egg trays, rice sack, and oil gallons"
-              variant="wholesale"
-            />
+          <div>
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F1F3EE] text-[#18221B] transition-colors group-hover:bg-[#E7F0EA] group-hover:text-[#1F5E3B] sm:h-11 sm:w-11">
+              <Boxes className="h-5 w-5 stroke-[1.9]" />
+            </div>
+            <h2 className="mt-4 font-display text-lg font-bold tracking-tight text-[#18221B] sm:mt-5 sm:text-2xl">
+              Wholesale
+            </h2>
+            <p className="mt-1 text-xs leading-snug text-[#5B685E] tabular-nums sm:text-sm">
+              Bulk prices · {wholesaleItemCount} items
+            </p>
           </div>
 
-          <div className="flex flex-1 flex-col justify-between p-6 sm:p-8">
-            <div>
-              <div className="flex items-center gap-2 text-xs font-medium text-[#1F5E3B] tabular-nums">
-                <span>Resellers &amp; Bulk</span>
-                <span aria-hidden="true">·</span>
-                <span>{wholesaleItemCount} items available</span>
-              </div>
-
-              <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-[#18221B] sm:text-3xl">
-                Wholesale
-              </h2>
-
-              <p className="mt-2 text-sm leading-relaxed text-[#5B685E]">
-                Bulk pricing for karinderya, sari-sari stores, resellers, and high-volume orders.
-              </p>
-
-              <div className="mt-5 border-t border-[#E2E6DC] pt-4 text-xs text-[#5B685E]">
-                <span className="font-semibold text-[#18221B]">Units</span>
-                <span aria-hidden="true" className="mx-2">·</span>
-                <span>Kilo, Bandil, Box, Tray, Gallon, Container, Sack</span>
-              </div>
-            </div>
-
-            <div className="mt-7 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[#1F5E3B] px-5 py-3 text-sm font-semibold text-white transition-colors duration-200 group-hover:bg-[#17472C]">
-              <span>Start Wholesale Order</span>
-              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
-            </div>
+          <div className="mt-5 flex items-center justify-between border-t border-[#E2E6DC] pt-3 text-xs font-semibold text-[#18221B] transition-colors group-hover:text-[#1F5E3B] sm:mt-6 sm:pt-4 sm:text-sm">
+            <span>Continue</span>
+            <ArrowRight className="h-4 w-4 shrink-0 transition-transform duration-150 group-hover:translate-x-1" />
           </div>
         </button>
       </div>
-
-      <p className="mt-8 text-center text-xs text-[#5B685E]">
-        You can switch between Retail and Wholesale anytime inside the kiosk.
-      </p>
     </main>
   );
 }

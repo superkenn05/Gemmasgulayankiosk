@@ -131,7 +131,9 @@
             "half_gallon",
             "container",
             "pack",
-            "sack"
+            "bal",
+            "sack",
+            "five_kilo_sack"
           ],
           "description": "Default selling unit shown first on the card."
         },
@@ -147,7 +149,9 @@
         "pricePerHalfGallon": { "type": "number" },
         "pricePerContainer": { "type": "number" },
         "pricePerPack": { "type": "number" },
+        "pricePerBal": { "type": "number" },
         "pricePerSack": { "type": "number" },
+        "pricePerFiveKiloSack": { "type": "number" },
         "wholesalePricePerKg": { "type": "number" },
         "wholesalePricePerBandil": { "type": "number" },
         "wholesalePricePerTali": { "type": "number" },
@@ -160,7 +164,9 @@
         "wholesalePricePerHalfGallon": { "type": "number" },
         "wholesalePricePerContainer": { "type": "number" },
         "wholesalePricePerPack": { "type": "number" },
+        "wholesalePricePerBal": { "type": "number" },
         "wholesalePricePerSack": { "type": "number" },
+        "wholesalePricePerFiveKiloSack": { "type": "number" },
         "imageUrl": {
           "type": "string",
           "maxLength": 300,
@@ -246,7 +252,9 @@
             "half_gallon",
             "container",
             "pack",
-            "sack"
+            "bal",
+            "sack",
+            "five_kilo_sack"
           ]
         },
         "inStock": { "type": "boolean" },
